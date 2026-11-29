@@ -28,7 +28,8 @@ async function clearCachesAndReload(): Promise<void> {
 
 export function ServiceWorkerRegistration() {
   const pathname = usePathname();
-  const currentVersion = process.env.NEXT_PUBLIC_APP_VERSION ?? null;
+  // The build id, not the version: it changes on every deploy (next.config.ts)
+  const currentVersion = process.env.NEXT_PUBLIC_BUILD_ID ?? null;
 
   // Register SW once on mount
   useEffect(() => {

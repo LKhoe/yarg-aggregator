@@ -24,7 +24,10 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 
 # Build the application
 # Note: Ensure "output: 'standalone'" is set in next.config.js/ts
-RUN npm run build
+# BUILD_STAMP makes every build's id unique (next.config.ts): without it a deploy that doesn't bump
+# the version keeps the old service-worker cache and open tabs mix old and new code. Set once here
+# so every build worker sees the same value.
+RUN BUILD_STAMP=$(date -u +%Y%m%d%H%M%S) npm run build
 
 # Bundle the entrypoint scripts (pg + drizzle-orm inlined) so the runner image needs no node_modules
 # of its own. The banner gives bundled CommonJS deps (pg) a working require() inside the ESM output;
