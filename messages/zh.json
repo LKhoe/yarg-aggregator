@@ -411,7 +411,8 @@
   "installationSelector": {
     "selectPlaceholder": "选择安装...",
     "loading": "加载中...",
-    "noInstallation": "无安装"
+    "noInstallation": "无安装",
+    "addInstallation": "添加安装"
   },
   "admin": {
     "dashboard": "管理面板",

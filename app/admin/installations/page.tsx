@@ -27,7 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ArrowLeft, Trash2, HardDrive, Music } from "lucide-react";
+import { ArrowLeft, Trash2, HardDrive, Music, Plus } from "lucide-react";
 import Link from "next/link";
 
 interface InstallationData {
@@ -102,7 +102,7 @@ function InstallationsContent() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-1 items-center gap-3">
           <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10">
             <HardDrive className="h-5 w-5 text-primary" />
           </div>
@@ -117,6 +117,14 @@ function InstallationsContent() {
             </p>
           </div>
         </div>
+        <Button asChild size="sm">
+          <Link href="/admin/cache-deserializer">
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">
+              {t("installationSelector.addInstallation")}
+            </span>
+          </Link>
+        </Button>
       </div>
 
       <Card>

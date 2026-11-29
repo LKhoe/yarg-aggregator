@@ -14,7 +14,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { HardDrive } from "lucide-react";
+import { HardDrive, Plus } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTranslations } from "@/hooks/use-translations";
 
 // Type definition for Installation (client-safe)
@@ -106,6 +109,7 @@ export default function InstallationSelector({
   compact = false,
 }: InstallationSelectorProps) {
   const { t } = useTranslations();
+  const { hasRole } = useAuth();
   const {
     selectedInstallationId,
     setSelectedInstallationId,
@@ -152,6 +156,22 @@ export default function InstallationSelector({
           ))}
         </SelectContent>
       </Select>
+      {/* Installations are created from a songcache.bin on the admin-only cache page */}
+      {hasRole("admin") && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          asChild
+          title={t("installationSelector.addInstallation")}
+        >
+          <Link
+            href="/admin/cache-deserializer"
+            aria-label={t("installationSelector.addInstallation")}
+          >
+            <Plus className="h-4 w-4" />
+          </Link>
+        </Button>
+      )}
     </div>
   );
 }

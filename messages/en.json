@@ -411,7 +411,8 @@
   "installationSelector": {
     "selectPlaceholder": "Select installation...",
     "loading": "Loading...",
-    "noInstallation": "No installation"
+    "noInstallation": "No installation",
+    "addInstallation": "Add installation"
   },
   "admin": {
     "dashboard": "Admin Dashboard",
