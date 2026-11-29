@@ -1,5 +1,9 @@
 import { FixedArrayStream } from "../../IO/FixedArray";
-import { CacheReadStrings } from "../Cache/CacheReadStrings";
+import {
+  CACHE_VERSION_26_10_28,
+  CacheReadStrings,
+} from "../Cache/CacheReadStrings";
+import { AbridgedFileInfo } from "../../IO/AbridgedFileInfo";
 import { AvailableParts } from "./AvailableParts";
 
 export interface SongMetadata {
@@ -12,6 +16,7 @@ export interface SongMetadata {
   Charter: string;
   Playlist: string;
   Source: string;
+  YargGuid: string;
   IsMaster: boolean;
   VideoLoop: boolean;
   AlbumTrack: number;
@@ -19,13 +24,19 @@ export interface SongMetadata {
   SongLength: bigint;
   SongOffset: bigint;
   SongRating: number;
+  CleanVocals: boolean;
   PreviewStart: bigint;
   PreviewEnd: bigint;
   VideoStart: bigint;
   VideoEnd: bigint;
+  VenueHint: string;
+  VocalCharacterHint: string;
+  // YARG.Core VocalGender: 0 Female, 1 Male, 2 Nonbinary, 3 Other, 4 Unspecified
+  VocalGender: number;
   CoveredBy: string;
   LoadingPhrase: string;
   YearSecondary: string;
+  ReleaseDate?: Date;
   LinkBandcamp: string;
   LinkBluesky: string;
   LinkFacebook: string;
@@ -41,6 +52,7 @@ export interface SongMetadata {
   // Credits
   CreditAlbumArtDesignedBy: string;
   CreditArrangedBy: string;
+  CreditBackground: string;
   CreditComposedBy: string;
   CreditCourtesyOf: string;
   CreditEngineeredBy: string;
@@ -55,14 +67,18 @@ export interface SongMetadata {
   // Charter info
   CharterAudio: string;
   CharterBass: string;
+  CharterBass6F: string;
   CharterDrums: string;
   CharterEliteDrums: string;
   CharterGuitar: string;
+  CharterGuitar6F: string;
   CharterKeys: string;
   CharterLowerDiff: string;
   CharterProBass: string;
   CharterProKeys: string;
   CharterProGuitar: string;
+  CharterRhythm: string;
+  CharterRhythm6F: string;
   CharterVenue: string;
   CharterVocals: string;
 }
@@ -84,6 +100,7 @@ export abstract class SongEntry {
     Charter: "",
     Playlist: "",
     Source: "",
+    YargGuid: "",
     IsMaster: false,
     VideoLoop: false,
     AlbumTrack: 0,
@@ -91,13 +108,18 @@ export abstract class SongEntry {
     SongLength: BigInt(0),
     SongOffset: BigInt(0),
     SongRating: 0,
+    CleanVocals: false,
     PreviewStart: BigInt(0),
     PreviewEnd: BigInt(0),
     VideoStart: BigInt(0),
     VideoEnd: BigInt(0),
+    VenueHint: "",
+    VocalCharacterHint: "",
+    VocalGender: 4,
     CoveredBy: "",
     LoadingPhrase: "",
     YearSecondary: "",
+    ReleaseDate: undefined,
     LinkBandcamp: "",
     LinkBluesky: "",
     LinkFacebook: "",
@@ -112,6 +134,7 @@ export abstract class SongEntry {
     Location: "",
     CreditAlbumArtDesignedBy: "",
     CreditArrangedBy: "",
+    CreditBackground: "",
     CreditComposedBy: "",
     CreditCourtesyOf: "",
     CreditEngineeredBy: "",
@@ -125,14 +148,18 @@ export abstract class SongEntry {
     CreditWrittenBy: "",
     CharterAudio: "",
     CharterBass: "",
+    CharterBass6F: "",
     CharterDrums: "",
     CharterEliteDrums: "",
     CharterGuitar: "",
+    CharterGuitar6F: "",
     CharterKeys: "",
     CharterLowerDiff: "",
     CharterProBass: "",
     CharterProKeys: "",
     CharterProGuitar: "",
+    CharterRhythm: "",
+    CharterRhythm6F: "",
     CharterVenue: "",
     CharterVocals: "",
   };
@@ -154,6 +181,9 @@ export abstract class SongEntry {
     stream: FixedArrayStream,
     strings: CacheReadStrings,
   ): void {
+    // Fields added after YARG v0.15 (cache 26_10_28_00), read in YARG.Core's order
+    const v2610 = strings.Version >= CACHE_VERSION_26_10_28;
+
     const hashStream = stream.Slice(SongEntry.HASH_SIZE);
     this._hash = hashStream.ToBuffer(); // Need to implement ToBuffer or just use internal buffer
 
@@ -171,6 +201,7 @@ export abstract class SongEntry {
     this._metadata.Playlist =
       strings.Playlists[stream.ReadInt32AsLittleEndian()];
     this._metadata.Source = strings.Sources[stream.ReadInt32AsLittleEndian()];
+    if (v2610) this._metadata.YargGuid = stream.ReadString();
 
     this._metadata.IsMaster = stream.ReadBoolean();
     this._metadata.VideoLoop = stream.ReadBoolean();
@@ -182,6 +213,7 @@ export abstract class SongEntry {
     this._metadata.SongOffset = stream.ReadInt64AsLittleEndian();
     // SongRating is uint, assuming 4 bytes
     this._metadata.SongRating = stream.ReadUInt32AsLittleEndian();
+    if (v2610) this._metadata.CleanVocals = stream.ReadBoolean();
 
     this._metadata.PreviewStart = stream.ReadInt64AsLittleEndian();
     this._metadata.PreviewEnd = stream.ReadInt64AsLittleEndian();
@@ -189,9 +221,20 @@ export abstract class SongEntry {
     this._metadata.VideoStart = stream.ReadInt64AsLittleEndian();
     this._metadata.VideoEnd = stream.ReadInt64AsLittleEndian();
 
+    if (v2610) {
+      this._metadata.VenueHint = stream.ReadString();
+      this._metadata.VocalCharacterHint = stream.ReadString();
+      this._metadata.VocalGender = stream.ReadInt32AsLittleEndian();
+    }
+
     this._metadata.CoveredBy = stream.ReadString();
     this._metadata.LoadingPhrase = stream.ReadString();
     this._metadata.YearSecondary = stream.ReadString();
+    if (v2610 && stream.ReadBoolean()) {
+      this._metadata.ReleaseDate = AbridgedFileInfo.DateTimeFromBinary(
+        stream.ReadInt64AsLittleEndian(),
+      );
+    }
 
     this._metadata.LinkBandcamp = stream.ReadString();
     this._metadata.LinkBluesky = stream.ReadString();
@@ -209,6 +252,7 @@ export abstract class SongEntry {
 
     this._metadata.CreditAlbumArtDesignedBy = stream.ReadString();
     this._metadata.CreditArrangedBy = stream.ReadString();
+    if (v2610) this._metadata.CreditBackground = stream.ReadString();
     this._metadata.CreditComposedBy = stream.ReadString();
     this._metadata.CreditCourtesyOf = stream.ReadString();
     this._metadata.CreditEngineeredBy = stream.ReadString();
@@ -223,14 +267,20 @@ export abstract class SongEntry {
 
     this._metadata.CharterAudio = stream.ReadString();
     this._metadata.CharterBass = stream.ReadString();
+    if (v2610) this._metadata.CharterBass6F = stream.ReadString();
     this._metadata.CharterDrums = stream.ReadString();
     this._metadata.CharterEliteDrums = stream.ReadString();
     this._metadata.CharterGuitar = stream.ReadString();
+    if (v2610) this._metadata.CharterGuitar6F = stream.ReadString();
     this._metadata.CharterKeys = stream.ReadString();
     this._metadata.CharterLowerDiff = stream.ReadString();
     this._metadata.CharterProBass = stream.ReadString();
     this._metadata.CharterProKeys = stream.ReadString();
     this._metadata.CharterProGuitar = stream.ReadString();
+    if (v2610) {
+      this._metadata.CharterRhythm = stream.ReadString();
+      this._metadata.CharterRhythm6F = stream.ReadString();
+    }
     this._metadata.CharterVenue = stream.ReadString();
     this._metadata.CharterVocals = stream.ReadString();
 
