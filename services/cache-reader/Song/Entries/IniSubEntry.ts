@@ -1,5 +1,8 @@
 import { FixedArrayStream } from "../../IO/FixedArray";
-import { CacheReadStrings } from "../Cache/CacheReadStrings";
+import {
+  CACHE_VERSION_26_10_28,
+  CacheReadStrings,
+} from "../Cache/CacheReadStrings";
 import { SongEntry } from "./SongEntry";
 
 // Matches ChartFormat in YARG.Core; the cache stores it as a byte index into CHART_FILE_TYPES
@@ -34,6 +37,7 @@ export abstract class IniSubEntry extends SongEntry {
   public Background: string = "";
   public Video: string = "";
   public Cover: string = "";
+  public AudioFile: string = "";
 
   protected Deserialize(
     stream: FixedArrayStream,
@@ -43,5 +47,8 @@ export abstract class IniSubEntry extends SongEntry {
     this.Background = stream.ReadString();
     this.Video = stream.ReadString();
     this.Cover = stream.ReadString();
+    if (strings.Version >= CACHE_VERSION_26_10_28) {
+      this.AudioFile = stream.ReadString();
+    }
   }
 }

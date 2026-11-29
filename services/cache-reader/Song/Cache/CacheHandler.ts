@@ -1,5 +1,9 @@
 import { FixedArray, FixedArrayStream } from "../../IO/FixedArray";
-import { CacheReadStrings } from "./CacheReadStrings";
+import {
+  CacheReadStrings,
+  SUPPORTED_CACHE_VERSIONS,
+  formatCacheVersion,
+} from "./CacheReadStrings";
 import { CacheLoopable } from "./CacheLoopable";
 import { AbridgedFileInfo } from "../../IO/AbridgedFileInfo";
 import { SongEntry } from "../Entries/SongEntry";
@@ -29,17 +33,21 @@ export enum CONEntryType {
 }
 
 export class CacheVersionError extends Error {
-  constructor(
-    public readonly found: number,
-    public readonly expected: number,
-  ) {
-    super(`Unsupported song cache version ${found} (expected ${expected})`);
+  public readonly found: string;
+  public readonly expected: string;
+
+  constructor(found: number) {
+    const expected = SUPPORTED_CACHE_VERSIONS.map(formatCacheVersion).join(", ");
+    super(
+      `Unsupported song cache version ${formatCacheVersion(found)} (expected ${expected})`,
+    );
+    this.found = formatCacheVersion(found);
+    this.expected = expected;
     this.name = "CacheVersionError";
   }
 }
 
 export class CacheHandler {
-  public static readonly CACHE_VERSION = 26042800; // 26_04_28_00
   private static _progress: ScanProgressTracker = new ScanProgressTracker();
 
   public cacheEntries: SongEntry[] = [];
@@ -57,7 +65,7 @@ export class CacheHandler {
       const cacheFile = await CacheHandler.LoadCacheToMemory(cacheLocation);
       if (cacheFile != null) {
         // _progress.Stage = ScanStage.LoadingCache;
-        handler.Deserialize_Quick(cacheFile);
+        handler.Deserialize_Quick(cacheFile.data, cacheFile.version);
       }
     } catch (ex) {
       if (ex instanceof CacheVersionError) {
@@ -75,7 +83,7 @@ export class CacheHandler {
 
   private static async LoadCacheToMemory(
     cacheLocation: File,
-  ): Promise<FixedArray | null> {
+  ): Promise<{ data: FixedArray; version: number } | null> {
     // File object - check if it exists and has content
     if (cacheLocation.size === 0) {
       console.log("Cache file is empty");
@@ -95,20 +103,20 @@ export class CacheHandler {
     );
     const version = view.getInt32(0, true);
 
-    if (version !== CacheHandler.CACHE_VERSION) {
-      throw new CacheVersionError(version, CacheHandler.CACHE_VERSION);
+    if (!SUPPORTED_CACHE_VERSIONS.includes(version)) {
+      throw new CacheVersionError(version);
     }
 
     // Byte 4 is the "full directory playlists" flag. The game rescans when it
     // flips, but it only changes playlist names, so a read-only view ignores it.
     // Skip first 5 bytes
     const data = buffer.subarray(5);
-    return new FixedArray(data);
+    return { data: new FixedArray(data), version };
   }
 
-  public Deserialize_Quick(data: FixedArray): void {
+  public Deserialize_Quick(data: FixedArray, version: number): void {
     const stream = data.ToValueStream();
-    const strings = new CacheReadStrings(stream);
+    const strings = new CacheReadStrings(stream, version);
 
     for (const node of new CacheLoopable(stream)) {
       this.QuickReadUpdateDirectory(node.Slice);
