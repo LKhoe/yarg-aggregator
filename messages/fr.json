@@ -586,12 +586,16 @@
     "reauthRequired": "Votre session a expiré. Veuillez vous réautoriser.",
     "noPlaylists": "Aucune playlist trouvée sur votre compte.",
     "urlImport": "Importer depuis une URL",
-    "urlImportDescription": "Collez une URL publique de playlist Spotify ou YouTube Music",
+    "urlImportDescription": "Collez une playlist Spotify qui vous appartient (connectez Spotify d'abord) ou une URL publique de playlist YouTube Music",
     "urlPlaceholder": "Coller l'URL de la playlist...",
     "urlFetch": "Récupérer",
     "urlFetching": "Récupération de la playlist...",
     "invalidUrl": "URL invalide ou non prise en charge. Compatibles : playlists Spotify et YouTube Music.",
-    "urlNotConfigured": "L'importation par URL n'est pas configurée sur ce serveur."
+    "urlNotConfigured": "L'importation par URL n'est pas configurée sur ce serveur.",
+    "spotifyOwnedPlaylist": "Les playlists créées par Spotify (mix, radios, « This Is », éditoriales) ne peuvent pas être importées : Spotify ne permet pas aux applications de les lire.",
+    "spotifyOwnedPlaylistHint": "Astuce : dans l'app Spotify, ouvrez la playlist, sélectionnez tous les titres (Ctrl/Cmd+A), clic droit → Ajouter à la playlist → Nouvelle playlist, puis importez cette nouvelle playlist.",
+    "spotifyConnectRequired": "Spotify ne partage les titres des playlists qu'avec votre propre compte. Connectez Spotify pour importer ce lien.",
+    "spotifyPlaylistUnavailable": "Spotify n'a pas partagé cette playlist. Seules les playlists qui vous appartiennent ou auxquelles vous collaborez peuvent être importées."
   },
   "songDetail": {
     "title": "Détails de la Chanson",

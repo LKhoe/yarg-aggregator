@@ -412,6 +412,25 @@ export function PlaylistImportDialog({
       if (!res.ok) {
         if (data.error === "not_configured") {
           toast.error(t("import.urlNotConfigured"));
+        } else if (data.error === "spotify_owned_playlist") {
+          toast.error(t("import.spotifyOwnedPlaylist"), {
+            description: t("import.spotifyOwnedPlaylistHint"),
+            duration: 20_000,
+          });
+        } else if (data.error === "spotify_connect_required") {
+          toast.error(t("import.spotifyConnectRequired"), {
+            duration: 15_000,
+            action: {
+              label: t("import.connect"),
+              onClick: () =>
+                signIn.social({ provider: "spotify", callbackURL: "/lists?import=spotify" }),
+            },
+          });
+        } else if (data.error === "spotify_playlist_unavailable") {
+          toast.error(t("import.spotifyPlaylistUnavailable"), {
+            description: t("import.spotifyOwnedPlaylistHint"),
+            duration: 20_000,
+          });
         } else {
           toast.error(t("import.invalidUrl"));
         }

@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/middleware/auth";
-import { getPublicPlaylistTracks as getSpotifyTracks } from "@/services/platforms/spotify-public";
+import {
+  SpotifyApiError,
+  getPlaylistName as getSpotifyPlaylistName,
+  getPlaylistTracks as getSpotifyPlaylistTracks,
+  isSpotifyOwnedPlaylistId,
+  parseSpotifyPlaylistId,
+} from "@/services/platforms/spotify-user";
+import {
+  getLinkedAccount,
+  getValidAccessToken,
+  hasRequiredScopes,
+} from "@/lib/services/platform-auth";
 import { getPublicPlaylistTracks as getYouTubeTracks } from "@/services/platforms/youtube-public";
 import { PlaylistMatcherService } from "@/lib/services/playlist-matcher";
 import { importUrlRateLimit } from "@/lib/services/rate-limit";
@@ -56,14 +67,41 @@ export async function POST(request: NextRequest) {
     let playlistName: string;
 
     if (platform === "spotify") {
-      const clientId = process.env.SPOTIFY_CLIENT_ID;
-      const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
-      if (!clientId || !clientSecret) {
-        return NextResponse.json({ error: "not_configured" }, { status: 500 });
+      const playlistId = parseSpotifyPlaylistId(url);
+      if (!playlistId) {
+        return NextResponse.json({ error: "invalid_url" }, { status: 400 });
       }
-      const result = await getSpotifyTracks(url, clientId, clientSecret);
-      tracks = result.tracks;
-      playlistName = result.playlistName;
+      // Spotify-made mixes are never readable by this app: say why up front.
+      if (isSpotifyOwnedPlaylistId(playlistId)) {
+        return NextResponse.json({ error: "spotify_owned_playlist" }, { status: 422 });
+      }
+      // Spotify only lets a signed-in user read playlists they own or collaborate on.
+      const linked = await getLinkedAccount(authUser.id, "spotify");
+      const accessToken =
+        linked && hasRequiredScopes(linked.scope, "spotify")
+          ? await getValidAccessToken(authUser.id, "spotify")
+          : null;
+      if (!accessToken) {
+        return NextResponse.json({ error: "spotify_connect_required" }, { status: 401 });
+      }
+      try {
+        const [name, spotifyTracks] = await Promise.all([
+          getSpotifyPlaylistName(accessToken, playlistId),
+          getSpotifyPlaylistTracks(accessToken, playlistId),
+        ]);
+        playlistName = name;
+        tracks = spotifyTracks.map((t) => ({ title: t.title, artist: t.artist }));
+      } catch (error) {
+        if (error instanceof SpotifyApiError) {
+          if (error.status === 401) {
+            return NextResponse.json({ error: "spotify_connect_required" }, { status: 401 });
+          }
+          if (error.status === 403 || error.status === 404) {
+            return NextResponse.json({ error: "spotify_playlist_unavailable" }, { status: 403 });
+          }
+        }
+        throw error;
+      }
     } else {
       const apiKey = process.env.YOUTUBE_API_KEY;
       if (!apiKey) {
