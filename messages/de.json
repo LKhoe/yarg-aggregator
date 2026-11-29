@@ -463,6 +463,7 @@
       "nameUpdated": "Installationsname aktualisiert.",
       "nameUpdateError": "Fehler beim Aktualisieren des Namens.",
       "addSong": "Lied hinzufügen",
+      "exportTxt": "Als TXT exportieren",
       "addSongDescription": "Nach einem Lied suchen, um es zur Installation hinzuzufügen.",
       "searchSongs": "Lieder suchen...",
       "searchError": "Fehler beim Suchen von Liedern.",

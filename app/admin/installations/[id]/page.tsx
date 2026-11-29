@@ -45,11 +45,13 @@ import {
   Import,
   X,
   Music,
+  Download,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ProviderMusic, PaginatedResponse } from "@/types";
 import Link from "next/link";
 import { AlbumImage } from "@/components/ui/album-image";
+import { exportFileName, songsToTxt } from "@/lib/installation-export";
 
 interface InstallationSongData {
   id: string;
@@ -363,6 +365,21 @@ function InstallationDetailContent({
     }
   };
 
+  // Download every song of the installation (not just the filtered view) as "Artist - Title" lines
+  const handleExportTxt = () => {
+    const blob = new Blob([songsToTxt(songs)], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = exportFileName(inst?.name ?? "");
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const filteredSongs = songs.filter(
     (s) =>
       !songFilter ||
@@ -437,6 +454,17 @@ function InstallationDetailContent({
               {t("admin.installations.songs")} ({songs.length})
             </CardTitle>
             <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleExportTxt}
+                disabled={songs.length === 0}
+              >
+                <Download className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">
+                  {t("admin.installations.exportTxt")}
+                </span>
+              </Button>
               {/* Add Song Dialog */}
               <Dialog
                 open={addDialogOpen}
