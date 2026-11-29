@@ -462,6 +462,7 @@
       "nameUpdated": "Nom de l'installation mis à jour.",
       "nameUpdateError": "Échec de la mise à jour du nom.",
       "addSong": "Ajouter une Chanson",
+      "exportTxt": "Exporter en TXT",
       "addSongDescription": "Rechercher une chanson à ajouter à cette installation.",
       "searchSongs": "Rechercher des chansons...",
       "searchError": "Échec de la recherche de chansons.",

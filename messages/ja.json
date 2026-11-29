@@ -462,6 +462,7 @@
       "nameUpdated": "インストール名を更新しました。",
       "nameUpdateError": "名前の更新に失敗しました。",
       "addSong": "曲を追加",
+      "exportTxt": "TXTでエクスポート",
       "addSongDescription": "このインストールに追加する曲を検索します。",
       "searchSongs": "曲を検索...",
       "searchError": "曲の検索に失敗しました。",

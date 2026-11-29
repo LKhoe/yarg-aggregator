@@ -462,6 +462,7 @@
       "nameUpdated": "Installation name updated.",
       "nameUpdateError": "Failed to update name.",
       "addSong": "Add Song",
+      "exportTxt": "Export TXT",
       "addSongDescription": "Search for a song to add to this installation.",
       "searchSongs": "Search songs...",
       "searchError": "Failed to search songs.",

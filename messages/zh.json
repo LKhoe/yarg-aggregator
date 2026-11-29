@@ -462,6 +462,7 @@
       "nameUpdated": "安装名称已更新。",
       "nameUpdateError": "更新名称失败。",
       "addSong": "添加歌曲",
+      "exportTxt": "导出 TXT",
       "addSongDescription": "搜索要添加到此安装的歌曲。",
       "searchSongs": "搜索歌曲...",
       "searchError": "搜索歌曲失败。",
