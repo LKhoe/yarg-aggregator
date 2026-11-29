@@ -411,7 +411,8 @@
   "installationSelector": {
     "selectPlaceholder": "インストールを選択...",
     "loading": "読み込み中...",
-    "noInstallation": "インストールなし"
+    "noInstallation": "インストールなし",
+    "addInstallation": "インストールを追加"
   },
   "admin": {
     "dashboard": "管理ダッシュボード",
