@@ -6,11 +6,18 @@ const withNextIntl = createNextIntlPlugin("./i18n.ts");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { version } = require("./package.json");
 
+// Unique per build (the Dockerfile sets BUILD_STAMP), so every deploy changes the build id even
+// without a version bump. The service worker cache name and the /api/version reload check key off
+// it; with the plain version, a deploy without --release served the old cached app (old
+// translations) next to new page code.
+const buildId = process.env.BUILD_STAMP ? `${version}-${process.env.BUILD_STAMP}` : version;
+
 const nextConfig: NextConfig = {
   // allowedDevOrigins: ["192.168.0.29"],
   output: "standalone",
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
+    NEXT_PUBLIC_BUILD_ID: buildId,
   },
   experimental: {
     optimizePackageImports: [
@@ -21,7 +28,7 @@ const nextConfig: NextConfig = {
       "@radix-ui/react-tooltip",
     ],
   },
-  generateBuildId: async () => version,
+  generateBuildId: async () => buildId,
   webpack: (config) => {
     // Resolve .ts files when importing with .js extension (ESM convention used by batch-extractor)
     config.resolve.extensionAlias = {

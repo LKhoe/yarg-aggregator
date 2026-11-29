@@ -84,6 +84,18 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
   id explicitly, and enum columns need a cast (e.g. `'admin'::role`).
 - **Translations have no fallback.** The client `t()` (`contexts/TranslationContext.tsx`)
   returns the key itself when it's missing, so add new keys to all 7 files in `messages/`.
+  `lib/i18n-messages.test.ts` (part of `npm run check`) fails on a key missing from any locale or
+  a literal `t("a.b")` key that isn't in `en.json`; keys built at runtime (``t(`x.${y}`)``) are not
+  checked, so verify those by hand.
+- **A raw key on the live site after a deploy is usually a stale client, not a missing key.**
+  The service worker (`public/sw.js`) serves pages stale-while-revalidate and names its cache after
+  the build id; `ServiceWorkerRegistration` reloads a tab when `/api/version` returns a different
+  build id. The build id is `<version>-<BUILD_STAMP>`, and the Dockerfile sets `BUILD_STAMP` so it
+  changes on every build, including deploys without `--release`. Never tie the build id, the
+  service-worker cache name or `/api/version` back to `package.json`'s version alone: an open tab
+  then keeps the old app (and its old translations) while loading new page code. To tell the two
+  causes apart, check the key in the deployed chunks
+  (`DOCKER_CONTEXT=umbrel docker exec yarg-aggregator grep -rl <key> .next/static`).
 - **`NEXT_PUBLIC_APP_URL` is baked in at build time** (Docker build arg); rebuild after changing it.
 - **The runner image has no `npm ci`** (it was ~650 MB). It holds only Next's standalone output
   (which includes `sharp` and its libvips, traced from the builder's locked install) plus
