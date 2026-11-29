@@ -586,12 +586,16 @@
     "reauthRequired": "セッションが期限切れです。再認証してください。",
     "noPlaylists": "アカウントにプレイリストが見つかりません。",
     "urlImport": "URLからインポート",
-    "urlImportDescription": "SpotifyまたはYouTube Musicの公開プレイリストURLを貼り付けてください",
+    "urlImportDescription": "自分のSpotifyプレイリスト（先にSpotifyを接続）またはYouTube Musicの公開プレイリストURLを貼り付けてください",
     "urlPlaceholder": "プレイリストURLを貼り付け...",
     "urlFetch": "取得",
     "urlFetching": "プレイリストを取得中...",
     "invalidUrl": "無効またはサポートされていないURLです。対応: SpotifyおよびYouTube Musicのプレイリスト。",
-    "urlNotConfigured": "このサーバーではURLインポートが設定されていません。"
+    "urlNotConfigured": "このサーバーではURLインポートが設定されていません。",
+    "spotifyOwnedPlaylist": "Spotifyが作成したプレイリスト（ミックス、ラジオ、「This Is」、エディトリアル）はインポートできません。Spotifyがアプリからの読み取りを許可していません。",
+    "spotifyOwnedPlaylistHint": "回避策：Spotifyアプリでプレイリストを開き、すべての曲を選択（Ctrl/Cmd+A）、右クリック →「プレイリストに追加」→「新しいプレイリスト」を選び、その新しいプレイリストをインポートしてください。",
+    "spotifyConnectRequired": "Spotifyはプレイリストの曲をあなた自身のアカウントにのみ公開します。このリンクをインポートするにはSpotifyを接続してください。",
+    "spotifyPlaylistUnavailable": "Spotifyがこのプレイリストを公開しませんでした。インポートできるのは、自分が所有または共同編集しているプレイリストのみです。"
   },
   "songDetail": {
     "title": "楽曲詳細",

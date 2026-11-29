@@ -586,12 +586,16 @@
     "reauthRequired": "Deine Sitzung ist abgelaufen. Bitte erneut autorisieren.",
     "noPlaylists": "Keine Playlists auf deinem Konto gefunden.",
     "urlImport": "Von URL importieren",
-    "urlImportDescription": "Füge eine öffentliche Spotify- oder YouTube Music-Playlist-URL ein",
+    "urlImportDescription": "Füge eine eigene Spotify-Playlist (zuerst Spotify verbinden) oder eine öffentliche YouTube Music-Playlist-URL ein",
     "urlPlaceholder": "Playlist-URL einfügen...",
     "urlFetch": "Laden",
     "urlFetching": "Playlist wird geladen...",
     "invalidUrl": "Ungültige oder nicht unterstützte URL. Unterstützt: Spotify- und YouTube Music-Playlists.",
-    "urlNotConfigured": "URL-Import ist auf diesem Server nicht konfiguriert."
+    "urlNotConfigured": "URL-Import ist auf diesem Server nicht konfiguriert.",
+    "spotifyOwnedPlaylist": "Von Spotify erstellte Playlists (Mixe, Radios, „This Is“, redaktionelle) können nicht importiert werden: Spotify erlaubt Apps nicht, sie zu lesen.",
+    "spotifyOwnedPlaylistHint": "Workaround: Öffne die Playlist in der Spotify-App, markiere alle Titel (Strg/Cmd+A), Rechtsklick → Zur Playlist hinzufügen → Neue Playlist, und importiere dann diese neue Playlist.",
+    "spotifyConnectRequired": "Spotify gibt Playlist-Titel nur für dein eigenes Konto frei. Verbinde Spotify, um diesen Link zu importieren.",
+    "spotifyPlaylistUnavailable": "Spotify hat diese Playlist nicht freigegeben. Nur eigene Playlists oder solche, an denen du mitarbeitest, können importiert werden."
   },
   "songDetail": {
     "title": "Song-Details",

@@ -586,12 +586,16 @@
     "reauthRequired": "Your session has expired. Please re-authorize.",
     "noPlaylists": "No playlists found on your account.",
     "urlImport": "Import from URL",
-    "urlImportDescription": "Paste a public Spotify or YouTube Music playlist URL",
+    "urlImportDescription": "Paste a Spotify playlist you own (connect Spotify first) or a public YouTube Music playlist URL",
     "urlPlaceholder": "Paste playlist URL...",
     "urlFetch": "Fetch",
     "urlFetching": "Fetching playlist...",
     "invalidUrl": "Invalid or unsupported URL. Supported: Spotify and YouTube Music playlists.",
-    "urlNotConfigured": "URL import is not configured on this server."
+    "urlNotConfigured": "URL import is not configured on this server.",
+    "spotifyOwnedPlaylist": "Spotify-made playlists (mixes, radios, \"This Is\", editorial) can't be imported: Spotify doesn't let apps read them.",
+    "spotifyOwnedPlaylistHint": "Workaround: in the Spotify app, open the playlist, select all tracks (Ctrl/Cmd+A), right-click → Add to playlist → New playlist, then import that new playlist.",
+    "spotifyConnectRequired": "Spotify only shares playlist tracks with your own account. Connect Spotify to import this link.",
+    "spotifyPlaylistUnavailable": "Spotify didn't share this playlist. Only playlists you own or collaborate on can be imported."
   },
   "intersection": {
     "button": "Find Intersection",
