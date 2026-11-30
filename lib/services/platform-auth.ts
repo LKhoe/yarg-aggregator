@@ -2,32 +2,18 @@ import { db } from "@/lib/db";
 import { account } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 import { createSign } from "crypto";
+import { hasRequiredScopes, resolveToken, type TokenOutcome } from "./platform-token";
 
-const REQUIRED_SCOPES: Record<string, string[]> = {
-  google: ["https://www.googleapis.com/auth/youtube.readonly"],
-  spotify: ["playlist-read-private", "playlist-read-collaborative", "user-library-read"],
-  apple: [], // No OAuth scopes — just needs a stored music user token
-  lastfm: [], // No OAuth scopes — session key stored in accessToken
-};
+export { hasRequiredScopes };
+export type { TokenOutcome };
 
-const TOKEN_ENDPOINTS: Record<string, string> = {
-  google: "https://oauth2.googleapis.com/token",
-  spotify: "https://accounts.spotify.com/api/token",
-};
-
-const CLIENT_CREDENTIALS: Record<
-  string,
-  { clientId: string; clientSecret: string }
-> = {
-  google: {
-    clientId: process.env.GOOGLE_CLIENT_ID!,
-    clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-  },
-  spotify: {
-    clientId: process.env.SPOTIFY_CLIENT_ID!,
-    clientSecret: process.env.SPOTIFY_CLIENT_SECRET!,
-  },
-};
+function credentials(providerId: string) {
+  const prefix = providerId === "google" ? "GOOGLE" : providerId === "spotify" ? "SPOTIFY" : null;
+  if (!prefix) return null;
+  const clientId = process.env[`${prefix}_CLIENT_ID`];
+  const clientSecret = process.env[`${prefix}_CLIENT_SECRET`];
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
 
 /**
  * Generate a MusicKit developer token JWT (server-side, used as Bearer token
@@ -76,85 +62,23 @@ export async function getLinkedAccount(userId: string, providerId: string) {
   return acc ?? null;
 }
 
-export function hasRequiredScopes(
-  accountScope: string | null,
-  providerId: string,
-): boolean {
-  const required = REQUIRED_SCOPES[providerId];
-  if (!required) return false;
-  // No scopes required (e.g. apple-music uses a music user token, not OAuth scopes)
-  if (required.length === 0) return true;
-  if (!accountScope) return false;
-  // Better Auth stores scopes as comma-separated
-  const granted = accountScope.split(",");
-  return required.every((scope) => granted.includes(scope));
-}
-
 export async function getLastfmUsername(userId: string): Promise<string | null> {
   const acc = await getLinkedAccount(userId, "lastfm");
   return acc?.accountId ?? null;
 }
 
-export async function getValidAccessToken(
-  userId: string,
-  providerId: string,
-): Promise<string | null> {
+/** Typed outcome for the user's token on a provider (refreshing it when expired). */
+export async function resolveAccessToken(userId: string, providerId: string): Promise<TokenOutcome> {
   const acc = await getLinkedAccount(userId, providerId);
-  if (!acc || !acc.accessToken) return null;
-
-  // No expiry set — token doesn't expire (e.g. Last.fm session keys)
-  if (!acc.accessTokenExpiresAt) {
-    return acc.accessToken;
-  }
-
-  // Check if token is still valid (with 5-minute buffer)
-  if (acc.accessTokenExpiresAt) {
-    const bufferMs = 5 * 60 * 1000;
-    if (acc.accessTokenExpiresAt.getTime() - bufferMs > Date.now()) {
-      return acc.accessToken;
-    }
-  }
-
-  // Token expired — try to refresh
-  if (!acc.refreshToken) return null;
-
-  try {
-    const creds = CLIENT_CREDENTIALS[providerId];
-    if (!creds) return null;
-
-    const body = new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: acc.refreshToken,
-      client_id: creds.clientId,
-      client_secret: creds.clientSecret,
-    });
-
-    const response = await fetch(TOKEN_ENDPOINTS[providerId], {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-    });
-
-    if (!response.ok) return null;
-
-    const data = await response.json();
-    const newAccessToken: string = data.access_token;
-    const expiresIn: number = data.expires_in;
-    const newRefreshToken: string | undefined = data.refresh_token;
-
-    // Update the account row
-    await db
-      .update(account)
-      .set({
-        accessToken: newAccessToken,
-        accessTokenExpiresAt: new Date(Date.now() + expiresIn * 1000),
-        ...(newRefreshToken ? { refreshToken: newRefreshToken } : {}),
-        updatedAt: new Date(),
-      })
-      .where(eq(account.id, acc.id));
-
-    return newAccessToken;
-  } catch {
-    return null;
-  }
+  return resolveToken(acc, providerId, {
+    fetch,
+    now: () => Date.now(),
+    credentials,
+    saveRefreshed: async (accountId, fields) => {
+      await db
+        .update(account)
+        .set({ ...fields, updatedAt: new Date() })
+        .where(eq(account.id, accountId));
+    },
+  });
 }

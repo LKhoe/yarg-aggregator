@@ -1,52 +1,43 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { ApiError, route } from "@/lib/api/route";
 import { ListService } from "@/lib/services/list";
 import { MAX_ARRAY_INPUT } from "@/lib/validation";
 
-export async function POST(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const body = await request.json();
-    const { name, isPublic = true, songIds, existingListId } = body;
-
-    if (!songIds || !Array.isArray(songIds) || songIds.length === 0) {
-      return NextResponse.json({ error: "No songs to import" }, { status: 400 });
-    }
-
-    if (songIds.length > MAX_ARRAY_INPUT) {
-      return NextResponse.json(
-        { error: `Too many songs. Maximum ${MAX_ARRAY_INPUT} per request.` },
-        { status: 400 },
-      );
-    }
-
+export const POST = route(
+  {
+    label: "POST /api/import/create-list",
+    auth: "user",
+    body: z.object({
+      name: z.string().optional(),
+      isPublic: z.boolean().default(true),
+      songIds: z
+        .array(z.string(), { error: "No songs to import" })
+        .min(1, "No songs to import")
+        .max(
+          MAX_ARRAY_INPUT,
+          `Too many songs. Maximum ${MAX_ARRAY_INPUT} per request.`,
+        ),
+      existingListId: z.string().optional(),
+    }),
+    failure: "Failed to create list",
+  },
+  async ({ user, body }) => {
     let listId: string;
-
-    if (existingListId) {
-      // Add to existing list
-      listId = existingListId;
+    if (body.existingListId) {
+      listId = body.existingListId;
     } else {
-      // Create new list
-      if (!name || typeof name !== "string" || name.length < 1 || name.length > 50) {
-        return NextResponse.json({ error: "Name must be between 1 and 50 characters" }, { status: 400 });
+      if (!body.name || body.name.length < 1 || body.name.length > 50) {
+        throw new ApiError(400, "Name must be between 1 and 50 characters");
       }
-      const newList = await ListService.createList(authUser.id, name, isPublic);
-      listId = newList.id;
+      listId = (await ListService.createList(user.id, body.name, body.isPublic))
+        .id;
     }
 
-    const addedCount = await ListService.addSongsToList(listId, songIds, authUser.id);
-
-    return NextResponse.json({
+    const addedCount = await ListService.addSongsToList(
       listId,
-      addedCount,
-      totalSongs: songIds.length,
-    });
-  } catch (error) {
-    console.error("Error creating import list:", error);
-    return NextResponse.json({ error: "Failed to create list" }, { status: 500 });
-  }
-}
+      body.songIds,
+      user.id,
+    );
+    return { listId, addedCount, totalSongs: body.songIds.length };
+  },
+);

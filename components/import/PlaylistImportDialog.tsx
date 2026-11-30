@@ -66,11 +66,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { AlbumImage } from "@/components/ui/album-image";
 
+/** One row of `/api/import/accounts`: the link state plus the platform's capabilities (see playlist-source.ts). */
 interface ProviderAccount {
   provider: string;
   linked: boolean;
   hasScopes: boolean;
   username: string | null;
+  labelKey: string;
+  connect: "oauth" | "musickit" | "username";
+  needsUsername: boolean;
 }
 
 interface Playlist {
@@ -79,6 +83,11 @@ interface Playlist {
   imageUrl: string | null;
   trackCount: number;
   owner?: string;
+  /** A collection the server synthesises (Last.fm) rather than a playlist of the platform. */
+  virtual?: boolean;
+  labelKey?: string;
+  /** The user must type a value first; the id sent back is `${id}:${value}`. */
+  input?: "tag";
 }
 
 interface MatchedSong {
@@ -135,6 +144,7 @@ export function PlaylistImportDialog({
   const [accounts, setAccounts] = useState<ProviderAccount[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
+  const selectedAccount = accounts.find((a) => a.provider === selectedProvider);
 
   // Step 2 state
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
@@ -184,11 +194,9 @@ export function PlaylistImportDialog({
         setAccounts(data);
 
         // Pre-fill Last.fm username from linked account or localStorage
-        const lastfmAcc = data.find(
-          (a: ProviderAccount) => a.provider === "lastfm",
-        );
-        if (lastfmAcc?.username) {
-          setLastfmUsername(lastfmAcc.username);
+        const usernameAcc = data.find((a: ProviderAccount) => a.needsUsername);
+        if (usernameAcc?.username) {
+          setLastfmUsername(usernameAcc.username);
         } else {
           const stored = localStorage.getItem(LASTFM_USERNAME_KEY);
           if (stored) setLastfmUsername(stored);
@@ -227,10 +235,10 @@ export function PlaylistImportDialog({
       setShowTagInput(false);
       setTagInputValue("");
       try {
-        const url =
-          provider === "lastfm"
-            ? `/api/import/playlists?provider=${provider}&username=${encodeURIComponent(lastfmUsername)}`
-            : `/api/import/playlists?provider=${provider}`;
+        const needsUsername = accounts.find((a) => a.provider === provider)?.needsUsername;
+        const url = needsUsername
+          ? `/api/import/playlists?provider=${provider}&username=${encodeURIComponent(lastfmUsername)}`
+          : `/api/import/playlists?provider=${provider}`;
         const res = await fetch(url);
         if (res.status === 401) {
           const data = await res.json();
@@ -255,7 +263,7 @@ export function PlaylistImportDialog({
         setPlaylistsLoading(false);
       }
     },
-    [lastfmUsername, t],
+    [accounts, lastfmUsername, t],
   );
 
   // Fetch playlists when step 2 is reached
@@ -290,8 +298,8 @@ export function PlaylistImportDialog({
     const acc = accounts.find((a) => a.provider === provider);
     if (!acc) return;
 
-    // Last.fm: check if we have a username, else show username input
-    if (provider === "lastfm") {
+    // Username platforms (Last.fm): use the saved username, else show the username input
+    if (acc.connect === "username") {
       if (lastfmUsername) {
         setSelectedProvider(provider);
         setStep(2);
@@ -303,7 +311,7 @@ export function PlaylistImportDialog({
     }
 
     if (!acc.linked || !acc.hasScopes) {
-      if (provider === "apple") {
+      if (acc.connect === "musickit") {
         handleAppleMusicConnect();
         return;
       }
@@ -325,13 +333,13 @@ export function PlaylistImportDialog({
     setLastfmUsername(trimmed);
     localStorage.setItem(LASTFM_USERNAME_KEY, trimmed);
     setShowLastfmInput(false);
-    setSelectedProvider("lastfm");
+    setSelectedProvider(accounts.find((a) => a.needsUsername)?.provider ?? null);
     setStep(2);
   };
 
   const handlePlaylistSelect = async (playlist: Playlist) => {
-    // Special handling for Last.fm "Personal Tags" — needs a tag name
-    if (selectedProvider === "lastfm" && playlist.id === "tags") {
+    // Some collections (Last.fm "Personal Tags") need a value typed first
+    if (playlist.input) {
       setShowTagInput(true);
       return;
     }
@@ -345,8 +353,8 @@ export function PlaylistImportDialog({
         provider: selectedProvider,
         playlistId: playlist.id,
       };
-      if (selectedProvider === "lastfm") {
-        body.lastfmUsername = lastfmUsername;
+      if (selectedAccount?.needsUsername) {
+        body.username = lastfmUsername;
       }
 
       const res = await fetch("/api/import/match", {
@@ -385,8 +393,9 @@ export function PlaylistImportDialog({
   const handleTagConfirm = () => {
     const tag = tagInputValue.trim();
     if (!tag) return;
+    const tagsItem = playlists.find((p) => p.input === "tag");
     handlePlaylistSelect({
-      id: `tags:${tag}`,
+      id: `${tagsItem?.id ?? "tags"}:${tag}`,
       name: `${t("import.personalTags")}: ${tag}`,
       imageUrl: null,
       trackCount: 0,
@@ -539,12 +548,6 @@ export function PlaylistImportDialog({
     onOpenChange(newOpen);
   };
 
-  const providerLabel = (provider: string) => {
-    if (provider === "spotify") return t("import.spotify");
-    if (provider === "google") return t("import.youtube");
-    if (provider === "lastfm") return t("import.lastfm");
-    return t("import.appleMusic");
-  };
 
   const loadMusicKit = (): Promise<void> =>
     new Promise((resolve, reject) => {
@@ -596,19 +599,12 @@ export function PlaylistImportDialog({
   }, [fetchAccounts, t]);
 
   const getProviderStatus = (acc: ProviderAccount) => {
-    if (acc.provider === "lastfm") {
+    if (acc.needsUsername) {
       return lastfmUsername ? "ready" : "notLinked";
     }
     if (!acc.linked) return "notLinked";
     if (!acc.hasScopes) return "missingScopes";
     return "ready";
-  };
-
-  const getLastfmCollectionLabel = (id: string) => {
-    if (id === "loved") return t("import.lovedTracks");
-    if (id === "recent") return t("import.recentTracks");
-    if (id === "tags") return t("import.personalTags");
-    return id;
   };
 
   return (
@@ -666,8 +662,8 @@ export function PlaylistImportDialog({
                     {accounts.map((acc) => {
                       const status = getProviderStatus(acc);
                       const isConnecting =
-                        acc.provider === "apple" && appleMusicConnecting;
-                      const isLastfm = acc.provider === "lastfm";
+                        acc.connect === "musickit" && appleMusicConnecting;
+                      const isLastfm = acc.needsUsername;
                       return (
                         <div key={acc.provider}>
                           <button
@@ -689,7 +685,7 @@ export function PlaylistImportDialog({
                             />
                             <div className="flex-1">
                               <div className="font-medium">
-                                {providerLabel(acc.provider)}
+                                {t(acc.labelKey)}
                               </div>
                               <div className="text-sm text-muted-foreground">
                                 {isLastfm && lastfmUsername
@@ -868,17 +864,16 @@ export function PlaylistImportDialog({
                 ) : (
                   <div className="max-h-100 overflow-y-auto space-y-2">
                     {playlists.map((playlist) => {
-                      const isTagsItem =
-                        selectedProvider === "lastfm" && playlist.id === "tags";
+                      const isTagsItem = !!playlist.input;
                       return (
                         <div key={playlist.id}>
                           <button
                             onClick={() => handlePlaylistSelect(playlist)}
                             className="w-full flex items-center gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer text-left"
                           >
-                            {selectedProvider === "lastfm" ? (
+                            {playlist.virtual ? (
                               <div className="h-12 w-12 rounded bg-muted flex items-center justify-center shrink-0">
-                                {playlist.id === "tags" ? (
+                                {playlist.input ? (
                                   <Tag className="h-6 w-6 text-muted-foreground" />
                                 ) : (
                                   <Music className="h-6 w-6 text-muted-foreground" />
@@ -901,15 +896,15 @@ export function PlaylistImportDialog({
                             )}
                             <div className="flex-1 min-w-0">
                               <div className="font-medium truncate">
-                                {selectedProvider === "lastfm"
-                                  ? getLastfmCollectionLabel(playlist.id)
+                                {playlist.labelKey
+                                  ? t(playlist.labelKey)
                                   : playlist.id === "liked"
                                     ? t("import.likedSongs")
                                     : playlist.name}
                               </div>
                               {!isTagsItem && (
                                 <div className="text-sm text-muted-foreground">
-                                  {selectedProvider !== "lastfm" &&
+                                  {!playlist.virtual &&
                                     t("import.tracks", {
                                       count: playlist.trackCount,
                                     })}
