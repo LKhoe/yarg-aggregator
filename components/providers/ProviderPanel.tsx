@@ -45,21 +45,19 @@ import {
   Square,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { FetchRunSnapshot, FetchSongDetail, ProviderSource } from "@/types";
+import {
+  PROVIDER_SOURCES,
+  type FetchSongDetail,
+  type ProviderSource,
+  type ProviderStatus,
+  type ProviderStreamMessage,
+} from "@/types";
 import { FetchRunView, isActiveRun, type RunDetailType } from "./FetchRunView";
 import { RunHistory } from "./RunHistory";
 
-interface ProviderStatus {
-  name: string;
-  isRunning: boolean;
-  run: FetchRunSnapshot | null;
-  lastSuccessfulFetch: string | null;
-  songCount?: number;
-}
-
 type SongDetail = FetchSongDetail;
 
-const SOURCES: ProviderSource[] = ["enchor", "rhythmverse"];
+const SOURCES = PROVIDER_SOURCES;
 const SOURCE_LABELS: Record<ProviderSource, string> = {
   enchor: "Enchor.us",
   rhythmverse: "Rhythmverse",
@@ -266,7 +264,7 @@ function SongList({ songs }: { songs: SongDetail[] }) {
 export default function ProviderPanel() {
   const { t } = useTranslations();
   const [providerStatuses, setProviderStatuses] = useState<
-    Record<string, ProviderStatus>
+    Partial<Record<ProviderSource, ProviderStatus>>
   >({});
   const [fetching, setFetching] = useState<Record<string, boolean>>({});
   const [stopping, setStopping] = useState<Record<string, boolean>>({});
@@ -282,7 +280,7 @@ export default function ProviderPanel() {
 
     eventSource.onmessage = (event) => {
       try {
-        const data = JSON.parse(event.data);
+        const data = JSON.parse(event.data) as ProviderStreamMessage;
 
         if (data.type === "init") {
           setProviderStatuses(data.providers);
@@ -290,7 +288,7 @@ export default function ProviderPanel() {
         }
 
         if (data.type === "snapshot" && data.source && data.run) {
-          const run = data.run as FetchRunSnapshot;
+          const run = data.run;
           const active = isActiveRun(run);
           if (!active) setStopping((prev) => ({ ...prev, [run.source]: false }));
           setProviderStatuses((prev) => {

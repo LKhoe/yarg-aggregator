@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { getAuthenticatedUser, hasPermission } from "@/lib/middleware/auth";
 import { db } from "@/lib/db";
 import { providerFetchRun } from "@/lib/db/schema";
-import type { FetchRunSummary, ProviderSource } from "@/types";
+import { isProviderSource, type FetchRunSummary, type ProviderSource } from "@/types";
 
 /** Recent fetch runs of a source: GET /api/providers/runs?source=enchor&limit=10 */
 export async function GET(request: NextRequest) {
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   }
 
   const source = request.nextUrl.searchParams.get("source") as ProviderSource | null;
-  if (source !== "enchor" && source !== "rhythmverse") {
+  if (!isProviderSource(source)) {
     return NextResponse.json(
       { error: "Invalid source. Must be enchor or rhythmverse" },
       { status: 400 },

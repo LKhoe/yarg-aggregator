@@ -1,17 +1,14 @@
 import { Queue, Worker, Job } from "bullmq";
-import { BULLMQ_PREFIX, getQueueConnection, getRedisClient } from "@/lib/redis";
-import {
-  ProviderFetchRunner,
-  providerKeys,
-  recoverInterruptedRuns,
-  type FetchJobData,
-} from "@/services/providers/fetch-runner";
+import { BULLMQ_PREFIX, getQueueConnection } from "@/lib/redis";
+import { ProviderFetchRunner, recoverInterruptedRuns } from "@/services/providers/fetch-runner";
+import { getRunControl } from "@/services/providers/run-control-instance";
+import { isProviderSource } from "@/types";
+import type { FetchJobData } from "@/services/providers/run-control";
 
-export type { FetchJobData } from "@/services/providers/fetch-runner";
+export type { FetchJobData } from "@/services/providers/run-control";
 
-// BullMQ connection (no keyPrefix) + app client for our own keys (namespaced by REDIS_KEY_PREFIX)
+// BullMQ connection (no keyPrefix); run locks and progress live in services/providers/run-control
 const connection = getQueueConnection();
-const redis = getRedisClient();
 
 export const providerQueue = new Queue<FetchJobData>("provider-fetch", {
   connection,
@@ -28,7 +25,7 @@ export const initProviderWorker = () => {
     "provider-fetch",
     async (job: Job<FetchJobData>) => {
       const { runId, source, action } = job.data;
-      if (!runId || !["enchor", "rhythmverse"].includes(source)) {
+      if (!runId || !isProviderSource(source)) {
         throw new Error(`Invalid fetch job data: ${JSON.stringify(job.data)}`);
       }
       if (action !== "fetch" && action !== "retry_gaps") {
@@ -50,9 +47,12 @@ export const initProviderWorker = () => {
 
   worker.on("failed", async (job, error) => {
     console.error(`Fetch job ${job?.id} failed:`, error);
-    const source = job?.data?.source;
-    if (source && (await redis.get(providerKeys.lock(source))) !== null) {
-      await redis.del(providerKeys.lock(source));
+    const { source, runId } = job?.data ?? {};
+    if (isProviderSource(source) && runId) {
+      // Only frees the lock when this job's run still owns it
+      await getRunControl()
+        .releaseIfOwner(source, runId)
+        .catch((err) => console.error("Could not release the run lock:", err));
     }
   });
 

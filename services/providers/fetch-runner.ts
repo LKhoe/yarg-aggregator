@@ -16,7 +16,6 @@
 import { db } from "@/lib/db";
 import { downloadUrl, providerFetchRun, type ProviderFetchRun } from "@/lib/db/schema";
 import { countDistinct, eq } from "drizzle-orm";
-import { PROVIDER_EVENTS_CHANNEL, getRedisClient } from "@/lib/redis";
 import { ProviderService } from "@/lib/services/provider";
 import { processSongs } from "@/services/songs";
 import type {
@@ -46,53 +45,38 @@ import {
 import { enchorAdapter } from "./enchor";
 import { rhythmverseAdapter } from "./rhythmverse";
 import type { ProviderAdapter, ProviderPage } from "./types";
+import {
+  CIRCUIT_FAILURES,
+  SegmentWalk,
+  finalStatus,
+  mainSegment,
+  nextCursor,
+  planCutoff,
+  planGapRetries,
+  type Segment,
+} from "./gap-planner";
+import type { FetchJobData, RunControl, RunSession } from "./run-control";
+import { getRunControl } from "./run-control-instance";
+import { snapshotFromRow } from "./run-snapshot";
+
+export type { FetchJobData } from "./run-control";
 
 export const PROVIDER_ADAPTERS: Record<ProviderSource, ProviderAdapter> = {
   enchor: enchorAdapter,
   rhythmverse: rhythmverseAdapter,
 };
 
-export const providerKeys = {
-  lock: (source: ProviderSource) => `provider:${source}:running`,
-  cancel: (source: ProviderSource) => `provider:${source}:cancel`,
-  snapshot: (source: ProviderSource) => `provider:${source}:progress`,
-  pace: (source: ProviderSource) => `provider:${source}:pace`,
-};
-
-export const LOCK_TTL_SECONDS = 120;
-/** The next incremental fetch re-reads this much below the cursor (clock skew, late indexing) */
-const CURSOR_OVERLAP_MS = 24 * 60 * 60 * 1000;
-/** Consecutive failed pages before pausing; a second trip ends the pass */
-const CIRCUIT_FAILURES = 3;
 const CIRCUIT_COOLDOWN_MS = 2 * 60_000;
 const GAP_RETRY_COOLDOWN_MS = 30_000;
-const MAX_STEP_BACKS = 3;
 const LOG_LIMIT = 50;
 const ISSUES_LIMIT = 200;
 const DETAILS_LIMIT = 1000;
-const SNAPSHOT_TTL_SECONDS = 7 * 24 * 60 * 60;
-
-export interface FetchJobData {
-  runId: string;
-  source: ProviderSource;
-  action: "fetch" | "retry_gaps";
-}
-
-interface Segment {
-  startPage: number;
-  upperTs: Date | null;
-  lowerTs: Date | null;
-  isGapRetry: boolean;
-  /** How fetched pages show on the page map ("r" = recovered after a failure) */
-  markAs: FetchPageState;
-}
 
 type PageOutcome =
   | { ok: true; page: ProviderPage; attempts: number; durationMs: number }
   | { ok: false; error: string; attempts: number };
 
 const iso = (date: Date | null | undefined) => (date ? date.toISOString() : null);
-const toDate = (value: string | null | undefined) => (value ? new Date(value) : null);
 
 function datedRange(items: ProviderMusic[]) {
   let newest: Date | null = null;
@@ -116,10 +100,13 @@ export interface RunnerOptions {
   /** Tests: shorter cooldowns and pacing */
   cooldowns?: { circuitMs: number; gapRetryMs: number };
   pacer?: PacerOptions;
+  /** Tests: where the lock/cancel/snapshot protocol lives (default: the production one) */
+  control?: RunControl;
 }
 
 export class ProviderFetchRunner {
-  private readonly redis = getRedisClient();
+  private readonly control: RunControl;
+  private session!: RunSession;
   private readonly adapter: ProviderAdapter;
   private readonly policy: RetryPolicy;
   private readonly cooldowns: { circuitMs: number; gapRetryMs: number };
@@ -154,6 +141,7 @@ export class ProviderFetchRunner {
     this.adapter = options.adapter ?? PROVIDER_ADAPTERS[job.source];
     this.policy = options.policy ?? DEFAULT_RETRY_POLICY;
     this.pacerOptions = options.pacer ?? {};
+    this.control = options.control ?? getRunControl();
     this.cooldowns = options.cooldowns ?? {
       circuitMs: CIRCUIT_COOLDOWN_MS,
       gapRetryMs: GAP_RETRY_COOLDOWN_MS,
@@ -174,11 +162,11 @@ export class ProviderFetchRunner {
     this.row = row;
     this.loadRow(row);
 
-    await this.redis.set(providerKeys.lock(this.source), row.id, "EX", LOCK_TTL_SECONDS);
+    this.session = await this.control.attach(this.source, row.id);
     this.lastLockRefresh = Date.now();
-    const savedPace = Number(await this.redis.get(providerKeys.pace(this.source)));
+    const savedPace = await this.session.loadPace();
     this.pacer = new AdaptivePacer({
-      initialDelayMs: Number.isFinite(savedPace) && savedPace > 0 ? savedPace : undefined,
+      initialDelayMs: savedPace ?? undefined,
       ...this.pacerOptions,
     });
 
@@ -212,10 +200,7 @@ export class ProviderFetchRunner {
 
   private async mainPass() {
     const cursor = await ProviderService.getSourceCursor(this.source);
-    const cutoff =
-      this.row.mode === "incremental" && cursor
-        ? new Date(cursor.getTime() - CURSOR_OVERLAP_MS)
-        : null;
+    const cutoff = planCutoff(this.row.mode, cursor);
 
     this.row.cutoff = cutoff;
     this.row.startedAt = new Date();
@@ -231,13 +216,7 @@ export class ProviderFetchRunner {
       .where(eq(providerFetchRun.id, this.row.id));
     await this.publish();
 
-    await this.fetchSegment({
-      startPage: 1,
-      upperTs: null,
-      lowerTs: cutoff,
-      isGapRetry: false,
-      markAs: "d",
-    });
+    await this.fetchSegment(mainSegment(cutoff));
   }
 
   private async retryGaps() {
@@ -266,19 +245,11 @@ export class ProviderFetchRunner {
     }
 
     const cutoff = this.row.cutoff;
-    for (const gap of pending) {
-      // attempts === 0: the unfetched rest of a stopped/interrupted pass, not a failure
-      const isRest = gap.attempts === 0;
+    for (const { gap, isRest, segment } of planGapRetries(pending, cutoff)) {
       this.gaps = this.gaps.filter((g) => g !== gap);
       const before = this.gaps.length;
       this.addLog("info", isRest ? "resumed" : "gap_retry", { page: gap.page });
-      await this.fetchSegment({
-        startPage: Math.max(1, gap.page),
-        upperTs: toDate(gap.upperTs),
-        lowerTs: toDate(gap.lowerTs) ?? cutoff,
-        isGapRetry: true,
-        markAs: isRest ? "d" : "r",
-      });
+      await this.fetchSegment(segment);
       const recovered = this.gaps.length === before;
       if (!recovered) {
         this.addLog("warn", "gap_still_failing", { page: gap.page });
@@ -294,61 +265,40 @@ export class ProviderFetchRunner {
   /**
    * Walk pages from seg.startPage until an item at/below seg.lowerTs is reached
    * (or the listing ends). Failed pages become gaps; the walk continues.
+   * What to do next is decided by SegmentWalk (gap-planner.ts); this does the I/O.
    */
   private async fetchSegment(seg: Segment) {
-    const pageSize = this.adapter.pageSize;
-    let page = seg.startPage;
-    let lastTs = seg.upperTs; // oldest dated item before `page`
-    let lastTotal: number | null = null;
-    let openGaps: FetchGap[] = []; // failed pages still waiting for their lower bound
-    let consecutiveFailures = 0;
-    let circuitTrips = 0;
-    let stepBacks = 0;
-    let firstPage = true;
-    let lastError = "";
+    const walk = new SegmentWalk(seg, this.adapter.pageSize);
+    this.rest = walk.rest();
 
-    const updateRest = (nextPage: number) => {
-      this.rest = {
-        page: nextPage,
-        upperTs: iso(lastTs),
-        lowerTs: iso(seg.lowerTs),
-        attempts: 0,
-        error: "Not fetched yet",
-        pending: true,
-      };
-    };
-    updateRest(page);
-
-    /** Records `page` as a gap; returns true when the pass must stop (circuit tripped twice) */
-    const onFailure = async (error: string, attempts: number) => {
-      consecutiveFailures++;
-      lastError = error;
-      const gap: FetchGap = { page, upperTs: iso(lastTs), lowerTs: null, attempts, error };
-      openGaps.push(gap);
+    /** Handles a failed page; returns true when the pass must stop */
+    const failed = async (error: string, attempts: number, listEndKnown: boolean) => {
+      const { gap, cooldown, outcome } = walk.pageFailed(error, attempts, listEndKnown);
       this.gaps.push(gap);
-      this.markPage(page, "f");
-      if (consecutiveFailures < CIRCUIT_FAILURES) return false;
-
-      circuitTrips++;
-      if (circuitTrips > 1) {
-        this.closeSegmentAfterCircuit(openGaps, seg, lastError);
+      this.markPage(gap.page, "f");
+      if (outcome.kind === "stop") {
+        this.gaps = this.gaps.filter((g) => !outcome.remove.includes(g));
+        this.gaps.push(outcome.add);
+        this.rest = null;
         await this.persist();
         await this.publish();
-        return true;
+        return { stop: true, end: false };
       }
-      this.addLog("warn", "circuit_open", {
-        failures: consecutiveFailures,
-        seconds: Math.round(this.cooldowns.circuitMs / 1000),
-      });
-      await this.announceWait({ reason: "cooldown", ms: this.cooldowns.circuitMs }, page + 1);
-      await interruptibleSleep(this.cooldowns.circuitMs, { onTick: () => this.tick() });
-      this.wait = null;
-      consecutiveFailures = CIRCUIT_FAILURES - 1;
-      return false;
+      if (cooldown) {
+        this.addLog("warn", "circuit_open", {
+          failures: CIRCUIT_FAILURES,
+          seconds: Math.round(this.cooldowns.circuitMs / 1000),
+        });
+        await this.announceWait({ reason: "cooldown", ms: this.cooldowns.circuitMs }, gap.page + 1);
+        await interruptibleSleep(this.cooldowns.circuitMs, { onTick: () => this.tick() });
+        this.wait = null;
+      }
+      return { stop: false, end: outcome.kind === "end" };
     };
 
     while (true) {
       await this.tick(true);
+      const page = walk.page;
       this.row.currentPage = page;
       const outcome = await this.fetchPage(page);
 
@@ -358,41 +308,20 @@ export class ProviderFetchRunner {
           attempts: outcome.attempts,
           error: outcome.error,
         });
-        if (await onFailure(outcome.error, outcome.attempts)) return;
-        const knownLast = lastTotal !== null ? Math.ceil(lastTotal / pageSize) : null;
-        if (knownLast !== null && page >= knownLast) break;
-        page++;
-        updateRest(page);
+        const result = await failed(outcome.error, outcome.attempts, true);
+        if (result.stop) return;
+        if (result.end) break;
+        this.rest = walk.rest();
         await this.persist();
         await this.publish();
         continue;
       }
 
       const { items, issues, total, rawCount } = outcome.page;
-      const { newest, oldest } = datedRange(items);
+      const range = datedRange(items);
+      const { newest, oldest } = range;
 
-      // Gap retry: start at or above the gap. Step back until a page reaches the
-      // item just before the gap (normally one page of overlap; more if entries
-      // above were deleted and the gap slid onto earlier pages)
-      if (
-        seg.isGapRetry &&
-        firstPage &&
-        page > 1 &&
-        seg.upperTs &&
-        newest &&
-        newest < seg.upperTs &&
-        stepBacks < MAX_STEP_BACKS
-      ) {
-        stepBacks++;
-        page--;
-        continue;
-      }
-      firstPage = false;
-
-      if (newest) {
-        for (const gap of openGaps) gap.lowerTs = newest.toISOString();
-        openGaps = [];
-      }
+      if (walk.pageLoaded(range) === "step_back") continue;
 
       let saved: Awaited<ReturnType<typeof processSongs>>;
       try {
@@ -400,15 +329,14 @@ export class ProviderFetchRunner {
       } catch (error) {
         console.error(`[fetch ${this.source}] saving page ${page} failed:`, error);
         this.addLog("error", "processing_failed", { page, error: errorMessage(error) });
-        if (await onFailure(`Saving failed: ${errorMessage(error)}`, 1)) return;
-        page++;
-        updateRest(page);
+        const result = await failed(`Saving failed: ${errorMessage(error)}`, 1, false);
+        if (result.stop) return;
+        this.rest = walk.rest();
         await this.persist();
         await this.publish();
         continue;
       }
 
-      consecutiveFailures = 0;
       this.row.songsFetched += items.length;
       this.row.added += saved.added;
       this.row.updated += saved.updated;
@@ -427,10 +355,9 @@ export class ProviderFetchRunner {
       if (oldest && (!this.row.oldestSeenAt || oldest < this.row.oldestSeenAt)) {
         this.row.oldestSeenAt = oldest;
       }
-      if (oldest) lastTs = oldest;
       if (total !== null) {
         this.knownTotal = total;
-        this.row.totalPages = Math.max(1, Math.ceil(total / pageSize));
+        this.row.totalPages = Math.max(1, Math.ceil(total / this.adapter.pageSize));
       }
 
       this.markPage(page, seg.markAs);
@@ -441,58 +368,20 @@ export class ProviderFetchRunner {
         attempts: outcome.attempts,
       });
 
-      // The listing shrank (entries deleted above us): everything moved up, so
-      // step back to avoid skipping the entries that slid onto earlier pages
-      if (
-        total !== null &&
-        lastTotal !== null &&
-        total < lastTotal &&
-        stepBacks < MAX_STEP_BACKS
-      ) {
-        const back = Math.ceil((lastTotal - total) / pageSize);
-        stepBacks++;
-        this.addLog("warn", "source_shrank", { page, removed: lastTotal - total });
-        lastTotal = total;
-        page = Math.max(seg.startPage, page - back);
-        updateRest(page);
-        await this.persist();
-        await this.publish();
-        continue;
+      const next = walk.pageSaved({ ...range, total, rawCount });
+      if (next.shrankBy !== undefined) {
+        this.addLog("warn", "source_shrank", { page, removed: next.shrankBy });
       }
-      if (total !== null) lastTotal = total;
-
-      const reachedLower = !!(seg.lowerTs && oldest && oldest <= seg.lowerTs);
-      const lastPage =
-        rawCount === 0 ||
-        (total !== null && page >= Math.ceil(total / pageSize)) ||
-        (total === null && rawCount < pageSize);
-
-      if (reachedLower || lastPage) break;
-      page++;
-      updateRest(page);
+      if (next.done) break;
+      this.rest = walk.rest();
       await this.persist();
       await this.publish();
     }
 
-    // Failed pages at the very end: they reach down to the segment's bound
-    for (const gap of openGaps) gap.lowerTs = iso(seg.lowerTs);
+    walk.close();
     this.rest = null;
     await this.persist();
     await this.publish();
-  }
-
-  /** Repeated failures: stop this pass and keep the whole unfetched stretch as one gap */
-  private closeSegmentAfterCircuit(openGaps: FetchGap[], seg: Segment, lastError: string) {
-    const first = openGaps[0];
-    this.gaps = this.gaps.filter((g) => !openGaps.includes(g));
-    this.gaps.push({
-      page: first.page,
-      upperTs: first.upperTs,
-      lowerTs: iso(seg.lowerTs),
-      attempts: openGaps.reduce((sum, g) => sum + g.attempts, 0),
-      error: `Stopped after repeated failures: ${lastError}`,
-    });
-    this.rest = null;
   }
 
   private async fetchPage(page: number): Promise<PageOutcome> {
@@ -540,11 +429,12 @@ export class ProviderFetchRunner {
       this.rest = null;
     }
 
-    if (cancelled) this.status = "cancelled";
-    else if (fatal) this.status = "failed";
-    else if (this.gaps.length > 0)
-      this.status = this.row.songsFetched > 0 ? "completed_with_errors" : "failed";
-    else this.status = "completed";
+    this.status = finalStatus({
+      cancelled,
+      fatal,
+      gaps: this.gaps.length,
+      songsFetched: this.row.songsFetched,
+    });
     this.phase = "done";
     this.row.error = fatal ?? (this.gaps.length > 0 ? this.gaps[this.gaps.length - 1].error : null);
 
@@ -580,11 +470,7 @@ export class ProviderFetchRunner {
       console.error(`[fetch ${this.source}] could not save the final run state:`, error);
     }
     await this.publish(true);
-    await this.redis.set(providerKeys.pace(this.source), String(this.pacer.delayMs), "EX", 30 * 24 * 3600);
-    await this.redis.del(providerKeys.cancel(this.source));
-    if ((await this.redis.get(providerKeys.lock(this.source))) === this.row.id) {
-      await this.redis.del(providerKeys.lock(this.source));
-    }
+    await this.session.finish(this.pacer.delayMs);
     console.log(
       `[fetch ${this.source}] ${this.status}: ${this.row.songsFetched} songs, +${this.row.added} ~${this.row.updated} =${this.row.ignored}, ${this.row.parseIssues} unparseable, ${this.gaps.length} gap(s)`,
     );
@@ -595,17 +481,8 @@ export class ProviderFetchRunner {
    * With gaps left, the cursor may only move up to the lowest gap's lower bound.
    */
   private async updateCursor() {
-    if (this.gaps.length === 0) {
-      if (this.row.newestSeenAt) {
-        await ProviderService.advanceSourceCursor(this.source, this.row.newestSeenAt);
-      }
-      return;
-    }
-    if (this.gaps.some((g) => !g.lowerTs)) return;
-    const lowest = this.gaps
-      .map((g) => new Date(g.lowerTs!))
-      .reduce((min, d) => (d < min ? d : min));
-    await ProviderService.advanceSourceCursor(this.source, lowest);
+    const cursor = nextCursor(this.gaps, this.row.newestSeenAt);
+    if (cursor) await ProviderService.advanceSourceCursor(this.source, cursor);
   }
 
   // ------------------------------------------------------------------ state
@@ -684,11 +561,11 @@ export class ProviderFetchRunner {
     const now = Date.now();
     if (now - this.lastLockRefresh > 30_000) {
       this.lastLockRefresh = now;
-      await this.redis.set(providerKeys.lock(this.source), this.row.id, "EX", LOCK_TTL_SECONDS);
+      await this.session.refreshLock();
     }
     if (force || now - this.lastCancelCheck > 1500) {
       this.lastCancelCheck = now;
-      if (await this.redis.get(providerKeys.cancel(this.source))) {
+      if (await this.session.isCancelled()) {
         throw new FetchCancelledError();
       }
     }
@@ -751,68 +628,12 @@ export class ProviderFetchRunner {
   }
 
   private async publish(final = false) {
-    const snapshot = this.snapshot(final);
-    const json = JSON.stringify(snapshot);
     try {
-      if (final) {
-        await this.redis.set(providerKeys.snapshot(this.source), json, "EX", SNAPSHOT_TTL_SECONDS);
-      } else {
-        await this.redis.set(providerKeys.snapshot(this.source), json);
-      }
-      await this.redis.publish(
-        PROVIDER_EVENTS_CHANNEL,
-        JSON.stringify({ type: "snapshot", source: this.source, run: snapshot }),
-      );
+      await this.session.publish(this.snapshot(final), final);
     } catch (error) {
       console.error(`[fetch ${this.source}] could not publish progress:`, error);
     }
   }
-}
-
-/** Snapshot for a run that has no live state in Redis (old run, or just queued) */
-export function snapshotFromRow(row: ProviderFetchRun): FetchRunSnapshot {
-  const done = !["queued", "running"].includes(row.status);
-  return {
-    runId: row.id,
-    source: row.source,
-    mode: row.mode,
-    status: row.status,
-    phase: row.status === "queued" ? "queued" : done ? "done" : "fetching",
-    startedAt: iso(row.startedAt),
-    finishedAt: iso(row.finishedAt),
-    cutoff: iso(row.cutoff),
-    currentPage: row.currentPage || null,
-    totalPages: row.totalPages,
-    pageMap: row.pageMap,
-    songsFetched: row.songsFetched,
-    stats: { added: row.added, updated: row.updated, ignored: row.ignored },
-    parseIssues: row.parseIssues,
-    gaps: (row.gaps ?? []).filter((g) => !g.pending),
-    wait: null,
-    paceMs: 0,
-    log: [],
-    error: row.error,
-    ...(done
-      ? {
-          details: {
-            added: [],
-            updated: [],
-            ignored: {},
-            issues: row.issues ?? [],
-            truncated: false,
-          },
-        }
-      : {}),
-  };
-}
-
-export async function publishSnapshot(snapshot: FetchRunSnapshot) {
-  const redis = getRedisClient();
-  await redis.set(providerKeys.snapshot(snapshot.source), JSON.stringify(snapshot), "EX", SNAPSHOT_TTL_SECONDS);
-  await redis.publish(
-    PROVIDER_EVENTS_CHANNEL,
-    JSON.stringify({ type: "snapshot", source: snapshot.source, run: snapshot }),
-  );
 }
 
 /**
@@ -834,7 +655,7 @@ export async function recoverInterruptedRuns() {
       .set({ status: "interrupted", gaps, error: "Interrupted (server restarted)", updatedAt: new Date() })
       .where(eq(providerFetchRun.id, row.id))
       .returning();
-    if (updated) await publishSnapshot(snapshotFromRow(updated)).catch(() => undefined);
+    if (updated) await getRunControl().publish(snapshotFromRow(updated)).catch(() => undefined);
     console.warn(`[fetch ${row.source}] run ${row.id} was interrupted; it can be resumed`);
   }
 }
