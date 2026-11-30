@@ -345,7 +345,14 @@
     "memberSince": "Membre depuis",
     "publicLists": "Listes Publiques",
     "noPublicLists": "Cet utilisateur n'a pas de listes publiques.",
-    "backToProfile": "Retour au Profil"
+    "backToProfile": "Retour au Profil",
+    "revokeDevice": "Révoquer l'appareil",
+    "revokeDeviceTitle": "Révoquer cet appareil ?",
+    "revokeDeviceDescription": "{device} perdra son statut d'appareil de confiance et devra peut-être se vérifier à nouveau à sa prochaine connexion. Cette action est irréversible.",
+    "metaNotFoundTitle": "Page introuvable",
+    "metaNotFoundDescription": "Cette page n'existe pas ou n'est pas publique.",
+    "metaProfileTitle": "{name} sur YARG Aggregator",
+    "metaProfileDescription": "{count, plural, one {# liste de chansons publique} other {# listes de chansons publiques}} de {name} sur YARG Aggregator."
   },
   "songActions": {
     "addedToFavorites": "Ajouté aux favoris",
@@ -409,7 +416,10 @@
     "noDownloadLink": "Pas de lien de téléchargement",
     "installed": "Installé",
     "downloadUninstalled": "Télécharger Non Installés",
-    "selectInstallation": "Vérifier l'installation..."
+    "selectInstallation": "Vérifier l'installation...",
+    "undo": "Annuler",
+    "metaListTitle": "{list} par {name}",
+    "metaListDescription": "Une liste de chansons YARG publique par {name} avec {count, plural, one {# chanson} other {# chansons}}."
   },
   "installationSelector": {
     "selectPlaceholder": "Sélectionner l'installation...",

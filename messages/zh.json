@@ -345,7 +345,14 @@
     "memberSince": "注册于",
     "publicLists": "公开列表",
     "noPublicLists": "此用户没有公开列表。",
-    "backToProfile": "返回资料"
+    "backToProfile": "返回资料",
+    "revokeDevice": "撤销设备",
+    "revokeDeviceTitle": "撤销此设备?",
+    "revokeDeviceDescription": "{device} 将失去受信任状态,下次登录时可能需要重新验证。此操作无法撤销。",
+    "metaNotFoundTitle": "页面未找到",
+    "metaNotFoundDescription": "此页面不存在或未公开。",
+    "metaProfileTitle": "YARG Aggregator 上的 {name}",
+    "metaProfileDescription": "{name} 在 YARG Aggregator 上的公开歌曲列表({count, plural, other {#个}})。"
   },
   "songActions": {
     "addedToFavorites": "已添加到收藏",
@@ -409,7 +416,10 @@
     "noDownloadLink": "无下载链接",
     "installed": "已安装",
     "downloadUninstalled": "仅下载未安装的",
-    "selectInstallation": "检查安装..."
+    "selectInstallation": "检查安装...",
+    "undo": "撤销",
+    "metaListTitle": "{name} 的 {list}",
+    "metaListDescription": "{name} 的公开 YARG 歌曲列表,共 {count, plural, other {# 首歌曲}}。"
   },
   "installationSelector": {
     "selectPlaceholder": "选择安装...",

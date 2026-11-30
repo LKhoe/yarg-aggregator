@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, use } from "react";
+import { useState, useEffect, useCallback, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -54,6 +54,10 @@ import { AlbumImage } from "@/components/ui/album-image";
 import type { ProviderMusic } from "@/types";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { Reveal } from "@/components/ui/reveal";
+import { createDeferredActions } from "@/lib/deferred-actions";
+
+// How long the "Undo" toast stays up; the DELETE is only sent after this.
+const UNDO_WINDOW_MS = 6000;
 
 const SongDetail = dynamic(() => import("@/components/song/SongDetail"), {
   ssr: false,
@@ -244,26 +248,76 @@ function ListDetailContent({ params }: { params: Promise<{ id: string }> }) {
     }
   };
 
-  const handleRemoveSong = async (songId: string) => {
+  // Removing a song is optimistic: it leaves the UI at once and the DELETE is only
+  // sent when the undo window ends (or the page is left), so Undo is a pure client
+  // cancel and the song keeps its position and "added" date.
+  const pendingRemovals = useRef(createDeferredActions());
+  const removalToasts = useRef(new Map<string, string | number>());
+
+  useEffect(() => {
+    const removals = pendingRemovals.current;
+    const toasts = removalToasts.current;
+    const flush = () => removals.flushAll(true);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      // Leaving the page: send what is pending and drop the now-useless Undo toasts.
+      removals.flushAll(true);
+      toasts.forEach((toastId) => toast.dismiss(toastId));
+      toasts.clear();
+    };
+  }, []);
+
+  const handleRemoveSong = (songId: string) => {
     if (!list) return;
+    const index = list.items.findIndex((item) => item.song.id === songId);
+    if (index === -1) return;
+    const removed = list.items[index];
+    const removals = pendingRemovals.current;
+    const toasts = removalToasts.current;
 
-    try {
-      const response = await fetch(`/api/lists/${id}/songs/${songId}`, {
-        method: "DELETE",
-      });
+    setList((prev) =>
+      prev
+        ? { ...prev, items: prev.items.filter((item) => item.song.id !== songId) }
+        : prev,
+    );
 
-      if (response.ok) {
-        setList({
-          ...list,
-          items: list.items.filter((item) => item.song.id !== songId),
-        });
-        toast.success(t("lists.songRemoved"));
-      } else {
-        toast.error(t("lists.songRemoveError"));
-      }
-    } catch {
-      toast.error(t("lists.songRemoveError"));
-    }
+    removals.schedule(
+      songId,
+      ({ keepalive }) => {
+        toasts.delete(songId);
+        fetch(`/api/lists/${id}/songs/${encodeURIComponent(songId)}`, {
+          method: "DELETE",
+          keepalive,
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error(String(response.status));
+          })
+          .catch(() => {
+            toast.error(t("lists.songRemoveError"));
+            fetchList();
+          });
+      },
+      UNDO_WINDOW_MS,
+    );
+
+    const toastId = toast(t("lists.songRemoved"), {
+      duration: UNDO_WINDOW_MS,
+      action: {
+        label: t("lists.undo"),
+        onClick: () => {
+          if (!removals.cancel(songId)) return;
+          toasts.delete(songId);
+          setList((prev) => {
+            if (!prev || prev.items.some((item) => item.song.id === songId)) return prev;
+            const items = [...prev.items];
+            items.splice(Math.min(index, items.length), 0, removed);
+            return { ...prev, items };
+          });
+        },
+      },
+    });
+    toasts.set(songId, toastId);
   };
 
   // Songs that have at least one download link

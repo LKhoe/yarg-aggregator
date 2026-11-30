@@ -5,6 +5,16 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useTranslations } from "@/hooks/use-translations";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { Monitor, Smartphone, Trash2, ArrowLeft } from "lucide-react";
@@ -24,6 +34,7 @@ function DevicesContent() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [deviceToRevoke, setDeviceToRevoke] = useState<Device | null>(null);
 
   const fetchDevices = useCallback(async () => {
     try {
@@ -145,8 +156,9 @@ function DevicesContent() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => handleRevokeDevice(device.id)}
+                    onClick={() => setDeviceToRevoke(device)}
                     disabled={revokingId === device.id}
+                    aria-label={t("profile.revokeDevice")}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
@@ -156,6 +168,38 @@ function DevicesContent() {
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={deviceToRevoke !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeviceToRevoke(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("profile.revokeDeviceTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("profile.revokeDeviceDescription", {
+                device: deviceToRevoke
+                  ? `${deviceToRevoke.browser || t("profile.unknownBrowser")}${deviceToRevoke.os ? ` / ${deviceToRevoke.os}` : ""}`
+                  : "",
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("profile.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (deviceToRevoke) handleRevokeDevice(deviceToRevoke.id);
+                setDeviceToRevoke(null);
+              }}
+            >
+              {t("profile.revokeDevice")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
