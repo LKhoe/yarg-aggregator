@@ -142,7 +142,7 @@ async function saveSongsInBatches(
 
   // 3. Pre-resolve metadata (Artists, Albums, Genres) in parallel
   if (onPhaseChange) onPhaseChange("Pre-resolving metadata");
-  const metadata = await resolveMetadata(songsWithKeys);
+  const metadata = await resolveMetadata(songsWithKeys, existingMap);
 
   // 4. Separate new and existing songs
   if (onPhaseChange) onPhaseChange("Building transactions");

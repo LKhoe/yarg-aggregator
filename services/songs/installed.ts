@@ -207,7 +207,10 @@ export async function processSerializedInstalledSongs(
   const existingMap = await fetchExistingSongs(keys);
 
   // Step 4: Resolve metadata (Artists, Albums, Genres)
-  const metadata = await resolveMetadata(songsWithKeys);
+  // Existing songs are only linked, never updated: resolve names for the new ones only.
+  const metadata = await resolveMetadata(
+    songsWithKeys.filter((s) => !existingMap.has(s.key)),
+  );
 
   // Step 5: Separate new and existing songs
   const newSongs: SongWithKey[] = [];

@@ -42,7 +42,12 @@ echo "🔄 Applying custom SQL setup..."
 node scripts/apply-sql.mjs
 echo "✅ Custom SQL setup complete!"
 
-# 4. Start the application
+# 4. Merge duplicate artists/albums/genres and fill name_key (idempotent; one transaction)
+echo ""
+echo "🔄 Merging duplicate names..."
+node scripts/dedupe-names.mjs
+
+# 5. Start the application
 echo ""
 echo "========================================"
 echo "🚀 Starting Next.js server..."

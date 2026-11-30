@@ -47,6 +47,8 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
 - `lib/queue.ts` — BullMQ queue + worker (concurrency 1) that runs provider fetches
 - `services/providers/` — provider fetch pipeline (below)
 - `services/songs/` — normalise, dedupe and save songs (`processSongs`)
+- `services/names/` — canonical names and `nameKey` for artist/album/genre (`name-key.ts`), the
+  automatic merge (`merge-plan.ts`, `merge-apply.ts`); `scripts/dedupe-names.ts` runs it on container start
 - `services/cache-reader/` — YARG cache file parser
 - `components/providers/` — Provider control panel (live run view, page map, history)
 - `types/index.ts` — central types (incl. `FetchRunSnapshot`, `FetchGap`)
@@ -108,6 +110,12 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
   change; a native `dlopen`'d library that Next's tracing misses would have to be copied from the
   builder. Never `npm install <pkg>` in the runner: it re-resolves every dependency and sharp's
   libvips drifts from the locked binary (`libvips-cpp.so.X: No such file`).
+- **Artist/album/genre identity is `name_key`, not `name`.** `nameKey()` ignores case, mojibake, Latin
+  accents and punctuation (levels 1–4); the pipeline finds/creates rows by it (following `name_alias`),
+  and the entrypoint's `dedupe-names` step merges rows that share a key, fills `name_key` and deletes
+  rows without songs. Collaboration spellings (`&` / `and` / `,`, level 5) are never merged
+  automatically. Changing `nameKey()` is safe: the next container start re-keys and merges. Dry run:
+  `npx tsx --env-file=.env.local scripts/dedupe-names.ts --dry-run`.
 - **Schema changes**: edit `lib/db/schema.ts`, run `npm run db:generate`, commit the migration.
   It is applied automatically when the container starts. The image build runs `npm run db:check`
   and fails on drift; it never generates migrations itself.

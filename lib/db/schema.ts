@@ -6,6 +6,7 @@ import {
   pgEnum,
   boolean,
   index,
+  uniqueIndex,
   jsonb,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
@@ -195,6 +196,9 @@ export const artist = pgTable("artist", {
     .primaryKey()
     .$default(() => randomUUID()),
   name: text("name").notNull().unique(),
+  // nameKey(name) (services/names/name-key.ts): the identity used to find/merge rows. Filled for
+  // existing rows by scripts/dedupe-names.ts on container start; always set by the song pipeline.
+  nameKey: text("name_key").unique(),
 });
 
 export const album = pgTable("album", {
@@ -202,6 +206,9 @@ export const album = pgTable("album", {
     .primaryKey()
     .$default(() => randomUUID()),
   name: text("name").notNull().unique(),
+  // nameKey(name) (services/names/name-key.ts): the identity used to find/merge rows. Filled for
+  // existing rows by scripts/dedupe-names.ts on container start; always set by the song pipeline.
+  nameKey: text("name_key").unique(),
 });
 
 export const genre = pgTable("genre", {
@@ -209,7 +216,27 @@ export const genre = pgTable("genre", {
     .primaryKey()
     .$default(() => randomUUID()),
   name: text("name").notNull().unique(),
+  // nameKey(name) (services/names/name-key.ts): the identity used to find/merge rows. Filled for
+  // existing rows by scripts/dedupe-names.ts on container start; always set by the song pipeline.
+  nameKey: text("name_key").unique(),
 });
+
+// Manual or lossy-repair merges: a name whose key is alias_key is stored under target_key.
+export const nameAlias = pgTable(
+  "name_alias",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => randomUUID()),
+    kind: text("kind").notNull(), // "artist" | "album" | "genre"
+    aliasKey: text("alias_key").notNull(),
+    targetKey: text("target_key").notNull(),
+    targetName: text("target_name").notNull(),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("name_alias_kind_alias_key_uidx").on(table.kind, table.aliasKey)],
+);
 
 export const song = pgTable(
   "song",
