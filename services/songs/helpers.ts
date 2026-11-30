@@ -1,10 +1,11 @@
 import type { ProviderMusic } from "@/types";
 import { db } from "@/lib/db";
-import { song, artist, album, genre, downloadUrl } from "@/lib/db/schema";
-import { eq, inArray, sql } from "drizzle-orm";
+import { song, artist, album, genre, downloadUrl, nameAlias } from "@/lib/db/schema";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import type { Song, NewSong } from "@/lib/db/schema";
 import { normalizeBase } from "./normalize";
+import { canonicalName, nameKey } from "@/services/names/name-key";
 
 export { normalizeBase };
 
@@ -155,65 +156,87 @@ export async function fetchExistingSongs(
 // =============================================================================
 
 export interface MetadataMaps {
+  /** Raw provider name → row id. */
   artistMap: Map<string, string>;
   albumMap: Map<string, string>;
   genreMap: Map<string, string>;
 }
 
+type NameTableRef = typeof artist | typeof album | typeof genre;
+
+/**
+ * Finds or creates the rows for these raw names by `nameKey` (so "MERCYME" lands on "MercyMe"),
+ * following manual/lossy aliases. New rows store the canonical spelling; existing rows keep theirs.
+ */
+async function upsertNames(
+  table: NameTableRef,
+  kind: "artist" | "album" | "genre",
+  rawNames: string[],
+): Promise<Map<string, string>> {
+  if (rawNames.length === 0) return new Map();
+
+  const ownKeys = new Map(rawNames.map((raw) => [raw, nameKey(raw)]));
+  const aliasRows = await db
+    .select()
+    .from(nameAlias)
+    .where(and(eq(nameAlias.kind, kind), inArray(nameAlias.aliasKey, [...new Set(ownKeys.values())])));
+  const aliases = new Map(aliasRows.map((a) => [a.aliasKey, a]));
+
+  const keyOf = new Map<string, string>();
+  const toInsert = new Map<string, string>(); // key → spelling for a new row
+  for (const raw of rawNames) {
+    const own = ownKeys.get(raw)!;
+    const alias = aliases.get(own);
+    const key = alias?.targetKey ?? own;
+    keyOf.set(raw, key);
+    if (!toInsert.has(key)) toInsert.set(key, alias?.targetName ?? canonicalName(raw));
+  }
+
+  // DO NOTHING on any unique conflict (name_key, or a name kept by an older row), then read back.
+  await db
+    .insert(table)
+    .values([...toInsert].map(([key, name]) => ({ id: randomUUID(), name, nameKey: key })))
+    .onConflictDoNothing();
+  const rows = await db
+    .select({ id: table.id, name: table.name, nameKey: table.nameKey })
+    .from(table)
+    .where(or(inArray(table.nameKey, [...toInsert.keys()]), inArray(table.name, [...toInsert.values()])));
+  const byKey = new Map(rows.filter((r) => r.nameKey).map((r) => [r.nameKey!, r.id]));
+  const byName = new Map(rows.map((r) => [r.name, r.id]));
+
+  const result = new Map<string, string>();
+  for (const raw of rawNames) {
+    const key = keyOf.get(raw)!;
+    const id = byKey.get(key) ?? byName.get(toInsert.get(key)!);
+    if (id) result.set(raw, id);
+  }
+  return result;
+}
+
+/**
+ * Resolves artist/album/genre ids for the songs about to be written: every name of a new song, and
+ * for an existing song only the album/genre it lacks (so ignored songs create no orphan rows).
+ */
 export async function resolveMetadata(
   songs: SongWithKey[],
+  existing: Map<string, Pick<Song, "albumId" | "genreId">> = new Map(),
 ): Promise<MetadataMaps> {
-  const uniqueArtists = [...new Set(songs.map((s) => s.artist))];
-  const uniqueAlbums = [
-    ...new Set(
-      songs.map((s) => s.album).filter((a): a is string => Boolean(a)),
-    ),
-  ];
-  const uniqueGenres = [
-    ...new Set(
-      songs.map((s) => s.genre).filter((g): g is string => Boolean(g)),
-    ),
-  ];
+  const artists = new Set<string>();
+  const albums = new Set<string>();
+  const genres = new Set<string>();
+  for (const s of songs) {
+    const current = existing.get(s.key);
+    if (!current) artists.add(s.artist);
+    if (s.album && !current?.albumId) albums.add(s.album);
+    if (s.genre && !current?.genreId) genres.add(s.genre);
+  }
 
-  // Bulk upsert all metadata in parallel
-  const [artists, albums, genres] = await Promise.all([
-    uniqueArtists.length > 0
-      ? db
-          .insert(artist)
-          .values(uniqueArtists.map((name) => ({ id: randomUUID(), name })))
-          .onConflictDoUpdate({
-            target: artist.name,
-            set: { name: sql`excluded.name` },
-          })
-          .returning()
-      : [],
-    uniqueAlbums.length > 0
-      ? db
-          .insert(album)
-          .values(uniqueAlbums.map((name) => ({ id: randomUUID(), name })))
-          .onConflictDoUpdate({
-            target: album.name,
-            set: { name: sql`excluded.name` },
-          })
-          .returning()
-      : [],
-    uniqueGenres.length > 0
-      ? db
-          .insert(genre)
-          .values(uniqueGenres.map((name) => ({ id: randomUUID(), name })))
-          .onConflictDoUpdate({
-            target: genre.name,
-            set: { name: sql`excluded.name` },
-          })
-          .returning()
-      : [],
+  const [artistMap, albumMap, genreMap] = await Promise.all([
+    upsertNames(artist, "artist", [...artists]),
+    upsertNames(album, "album", [...albums]),
+    upsertNames(genre, "genre", [...genres]),
   ]);
-
-  return {
-    artistMap: new Map(artists.map((a) => [a.name, a.id])),
-    albumMap: new Map(albums.map((a) => [a.name, a.id])),
-    genreMap: new Map(genres.map((g) => [g.name, g.id])),
-  };
+  return { artistMap, albumMap, genreMap };
 }
 
 // =============================================================================

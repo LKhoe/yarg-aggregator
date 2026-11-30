@@ -1,3 +1,4 @@
+import { canonicalName, nameKey } from "@/services/names/name-key";
 import { db } from "@/lib/db";
 import {
   song,
@@ -551,13 +552,13 @@ export class MusicService {
       let [artistRecord] = await tx
         .select()
         .from(artist)
-        .where(eq(artist.name, songData.artist))
+        .where(eq(artist.nameKey, nameKey(songData.artist)))
         .limit(1);
 
       if (!artistRecord) {
         [artistRecord] = await tx
           .insert(artist)
-          .values({ name: songData.artist })
+          .values({ name: canonicalName(songData.artist), nameKey: nameKey(songData.artist) })
           .returning();
       }
 
@@ -565,13 +566,13 @@ export class MusicService {
       let [albumRecord] = await tx
         .select()
         .from(album)
-        .where(eq(album.name, songData.album))
+        .where(eq(album.nameKey, nameKey(songData.album)))
         .limit(1);
 
       if (!albumRecord) {
         [albumRecord] = await tx
           .insert(album)
-          .values({ name: songData.album })
+          .values({ name: canonicalName(songData.album), nameKey: nameKey(songData.album) })
           .returning();
       }
 
@@ -581,13 +582,13 @@ export class MusicService {
         [genreRecord] = await tx
           .select()
           .from(genre)
-          .where(eq(genre.name, songData.genre))
+          .where(eq(genre.nameKey, nameKey(songData.genre)))
           .limit(1);
 
         if (!genreRecord) {
           [genreRecord] = await tx
             .insert(genre)
-            .values({ name: songData.genre })
+            .values({ name: canonicalName(songData.genre), nameKey: nameKey(songData.genre) })
             .returning();
         }
       }
