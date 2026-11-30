@@ -2,9 +2,6 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-// Waves: these still use their own auth until they move onto the pipeline.
-const NOT_MIGRATED = ["app/api/admin/agent/route.ts"];
-
 function routeFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
@@ -13,7 +10,7 @@ function routeFiles(dir: string): string[] {
 }
 
 describe("every route is on the pipeline", () => {
-  const files = routeFiles("app/api").filter((f) => !NOT_MIGRATED.some((n) => f.startsWith(n)));
+  const files = routeFiles("app/api");
 
   it("finds the routes", () => expect(files.length).toBeGreaterThan(30));
 
