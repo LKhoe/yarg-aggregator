@@ -38,16 +38,13 @@ import {
   Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
-import { SongEntry } from "@/services/cache-reader/Song/Entries/SongEntry";
-import { UnpackedIniEntry } from "@/services/cache-reader/Song/Entries/UnpackedIniEntry";
-import { SngEntry } from "@/services/cache-reader/Song/Entries/SngEntry";
-import { CacheVersionError } from "@/services/cache-reader/Song/Cache/CacheHandler";
-import { AvailableParts } from "@/services/cache-reader/Song/Entries/AvailableParts";
-import deserializeCache from "@/services/cache-reader/deserializer";
 import {
-  serializeSongEntry,
-  type SerializedSongEntry,
-} from "@/services/songs/serialization";
+  CacheReadError,
+  readYargCache,
+  type InstalledSongRecord,
+} from "@/services/cache-reader/deserializer";
+import { serializeInstalledSong } from "@/services/songs/serialization";
+import { normalizeBase } from "@/services/songs/normalize";
 import { useTranslations } from "@/hooks/use-translations";
 import Image from "next/image";
 
@@ -82,7 +79,7 @@ interface Installation {
 }
 
 interface DuplicateEntry {
-  song: SongEntry;
+  song: InstalledSongRecord;
   index: number;
   directory: string;
   instrumentCount: number;
@@ -95,64 +92,28 @@ interface DuplicateGroup {
   entries: DuplicateEntry[];
 }
 
-function normalizeText(text: string): string {
-  return text
-    .replace(/\(.*?\)|\[.*?\]/g, "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+function countInstruments(song: InstalledSongRecord): number {
+  return Object.values(song.instruments).filter((d) => d !== null).length;
 }
 
-function getSongDirectory(entry: SongEntry): string {
-  if (entry instanceof UnpackedIniEntry) {
-    return entry.Directory;
-  }
-  if (entry instanceof SngEntry) {
-    return entry.Location;
-  }
-  return entry._metadata.Location || "";
-}
-
-function countInstruments(parts: AvailableParts): number {
-  let count = 0;
-  if (parts.FiveFretGuitar.Intensity >= 0 || parts.SixFretGuitar.Intensity >= 0)
-    count++;
-  if (parts.FiveFretBass.Intensity >= 0 || parts.SixFretBass.Intensity >= 0)
-    count++;
-  if (
-    parts.FourLaneDrums.Intensity >= 0 ||
-    parts.FiveLaneDrums.Intensity >= 0 ||
-    parts.ProDrums.Intensity >= 0
-  )
-    count++;
-  if (parts.Keys.Intensity >= 0 || parts.ProKeys.Intensity >= 0) count++;
-  if (parts.LeadVocals.Intensity >= 0 || parts.HarmonyVocals.Intensity >= 0)
-    count++;
-  return count;
-}
-
-function findDuplicates(songs: SongEntry[]): DuplicateGroup[] {
+function findDuplicates(songs: InstalledSongRecord[]): DuplicateGroup[] {
   const groups = new Map<
     string,
     {
       name: string;
       artist: string;
-      entries: { song: SongEntry; index: number }[];
+      entries: { song: InstalledSongRecord; index: number }[];
     }
   >();
 
   for (let i = 0; i < songs.length; i++) {
     const song = songs[i];
-    const key = `${normalizeText(song._metadata.Name)}|${normalizeText(song._metadata.Artist)}`;
+    const key = `${normalizeBase(song.title)}|${normalizeBase(song.artist)}`;
 
     if (!groups.has(key)) {
       groups.set(key, {
-        name: song._metadata.Name,
-        artist: song._metadata.Artist,
+        name: song.title,
+        artist: song.artist,
         entries: [],
       });
     }
@@ -167,8 +128,8 @@ function findDuplicates(songs: SongEntry[]): DuplicateGroup[] {
     const entries: DuplicateEntry[] = group.entries.map((e) => ({
       song: e.song,
       index: e.index,
-      directory: getSongDirectory(e.song),
-      instrumentCount: countInstruments(e.song._parts),
+      directory: e.song.location,
+      instrumentCount: countInstruments(e.song),
       isBest: false,
     }));
 
@@ -181,12 +142,12 @@ function findDuplicates(songs: SongEntry[]): DuplicateGroup[] {
         entries[i].instrumentCount === entries[bestIdx].instrumentCount
       ) {
         // Tiebreak: more metadata fields filled
-        const metaCount = (s: SongEntry) => {
+        const metaCount = (s: InstalledSongRecord) => {
           let c = 0;
-          if (s._metadata.Album) c++;
-          if (s._metadata.Genre) c++;
-          if (s._metadata.Year) c++;
-          if (s._metadata.Charter) c++;
+          if (s.album) c++;
+          if (s.genre) c++;
+          if (s.year) c++;
+          if (s.charter) c++;
           return c;
         };
         if (metaCount(entries[i].song) > metaCount(entries[bestIdx].song)) {
@@ -211,7 +172,8 @@ export default function CacheDeserializer() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [songs, setSongs] = useState<SongEntry[]>([]);
+  const [songs, setSongs] = useState<InstalledSongRecord[]>([]);
+  const [skippedCount, setSkippedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [importStats, setImportStats] = useState<ImportStats | null>(null);
   const [detailType, setDetailType] = useState<
@@ -233,8 +195,8 @@ export default function CacheDeserializer() {
       .map((song, index) => ({
         song,
         index,
-        directory: getSongDirectory(song),
-        instrumentCount: countInstruments(song._parts),
+        directory: song.location,
+        instrumentCount: countInstruments(song),
       }))
       .filter((s) => s.instrumentCount < 4);
   }, [songs]);
@@ -275,6 +237,7 @@ export default function CacheDeserializer() {
       setSelectedFile(file);
       setError(null);
       setSongs([]);
+      setSkippedCount(0);
       setImportStats(null);
       // Automatically start deserialization after file selection
       handleDeserialize(file);
@@ -291,27 +254,36 @@ export default function CacheDeserializer() {
     setIsLoading(true);
     setError(null);
     setSongs([]);
+    setSkippedCount(0);
     setImportStats(null);
 
     try {
-      const songEntries = await deserializeCache(fileToProcess);
-      setSongs(songEntries);
+      const cache = await readYargCache(fileToProcess);
+      setSongs(cache.songs);
+      setSkippedCount(cache.skipped);
       setPathHelpOpen(false);
       toast.success(
-        t("cacheDeserializer.successLoaded", { count: songEntries.length }),
+        t("cacheDeserializer.successLoaded", { count: cache.songs.length }),
       );
+      if (cache.skipped > 0) {
+        toast.warning(
+          t("cacheDeserializer.skippedEntries", { count: cache.skipped }),
+        );
+      }
       // Fetch installations lazily now that songs are loaded
       if (!installationsLoaded) {
         fetchInstallations();
       }
     } catch (err) {
       const errorMessage =
-        err instanceof CacheVersionError
+        err instanceof CacheReadError && err.kind === "unsupported_version"
           ? t("cacheDeserializer.unsupportedVersion", {
-              found: err.found,
-              expected: err.expected,
+              found: err.found ?? "",
+              expected: err.expected ?? "",
             })
-          : err instanceof Error
+          : err instanceof CacheReadError
+            ? t("cacheDeserializer.corruptCache")
+            : err instanceof Error
             ? err.message
             : t("cacheDeserializer.failedToDeserialize");
       setError(errorMessage);
@@ -343,8 +315,7 @@ export default function CacheDeserializer() {
 
     try {
       // Serialize songs for API transport
-      const serializedSongs: SerializedSongEntry[] =
-        songs.map(serializeSongEntry);
+      const serializedSongs = songs.map(serializeInstalledSong);
 
       // Prepare installation info
       const installation = isCreatingNew
@@ -544,6 +515,8 @@ export default function CacheDeserializer() {
             <CheckCircle className="h-4 w-4" />
             <AlertDescription>
               {t("cacheDeserializer.successLoaded", { count: songs.length })}
+              {skippedCount > 0 &&
+                ` ${t("cacheDeserializer.skippedEntries", { count: skippedCount })}`}
             </AlertDescription>
           </Alert>
         )}
@@ -690,8 +663,8 @@ export default function CacheDeserializer() {
                           </span>
                           <div className="flex-1 min-w-0">
                             <p className="font-medium truncate">
-                              {entry.song._metadata.Name} -{" "}
-                              {entry.song._metadata.Artist}
+                              {entry.song.title} -{" "}
+                              {entry.song.artist}
                             </p>
                             {entry.directory && (
                               <p
@@ -971,28 +944,28 @@ export default function CacheDeserializer() {
               <div className="grid grid-cols-1 gap-1 p-2">
                 {songs.map((song, index) => (
                   <div
-                    key={`${song._metadata.Name || `Song ${index + 1}`}-${song._metadata.Artist || "unknown"}-${index}`}
+                    key={`${song.title || `Song ${index + 1}`}-${song.artist || "unknown"}-${index}`}
                     className="p-3 bg-muted/50 rounded-md hover:bg-muted transition-colors"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
                         <p className="font-medium truncate">
-                          {song._metadata.Name || `Song ${index + 1}`}
+                          {song.title || `Song ${index + 1}`}
                         </p>
                         <p className="text-sm text-muted-foreground truncate">
-                          {song._metadata.Artist ||
+                          {song.artist ||
                             t("cacheDeserializer.unknownArtist")}
                         </p>
                       </div>
                       <div className="text-right text-xs text-muted-foreground ml-2">
-                        {song._metadata.Album && (
+                        {song.album && (
                           <p className="truncate max-w-32">
-                            {song._metadata.Album}
+                            {song.album}
                           </p>
                         )}
-                        {song._metadata.Genre && (
+                        {song.genre && (
                           <p className="truncate max-w-32">
-                            {song._metadata.Genre}
+                            {song.genre}
                           </p>
                         )}
                       </div>

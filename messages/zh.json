@@ -101,6 +101,8 @@
     "noFileSelected": "请先选择文件",
     "failedToDeserialize": "反序列化缓存文件失败",
     "unsupportedVersion": "不支持的歌曲缓存版本（{found}）。此页面读取版本{expected}；请更新YARG并重新扫描歌曲，然后上传新的缓存。",
+    "corruptCache": "无法读取此歌曲缓存：文件似乎已损坏或不完整。请让YARG重新扫描歌曲，然后上传新的songcache.bin。",
+    "skippedEntries": "有{count}个条目无法读取，已跳过。",
     "successLoaded": "成功从缓存加载{count}首歌曲",
     "saveToDatabase": "保存到数据库",
     "saveButton": "保存{count}首歌曲到数据库",

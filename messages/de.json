@@ -101,6 +101,8 @@
     "noFileSelected": "Bitte wählen Sie zuerst eine Datei aus",
     "failedToDeserialize": "Fehler beim Deserialisieren der Cache-Datei",
     "unsupportedVersion": "Nicht unterstützte Song-Cache-Version ({found}). Diese Seite liest Version {expected}; aktualisiere YARG, lass deine Songs neu scannen und lade dann den neuen Cache hoch.",
+    "corruptCache": "Dieser Song-Cache konnte nicht gelesen werden: Die Datei scheint beschädigt oder unvollständig zu sein. Lass YARG deine Songs neu scannen und lade die neue songcache.bin hoch.",
+    "skippedEntries": "{count} Einträge konnten nicht gelesen werden und wurden übersprungen.",
     "successLoaded": "{count} Lieder erfolgreich aus Cache geladen",
     "saveToDatabase": "In Datenbank speichern",
     "saveButton": "{count} Lieder in Datenbank speichern",

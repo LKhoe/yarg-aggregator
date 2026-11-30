@@ -4,6 +4,9 @@ import { song, artist, album, genre, downloadUrl } from "@/lib/db/schema";
 import { eq, inArray, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import type { Song, NewSong } from "@/lib/db/schema";
+import { normalizeBase } from "./normalize";
+
+export { normalizeBase };
 
 // =============================================================================
 // Normalization & Key Generation
@@ -13,18 +16,9 @@ const FEAT_REGEX = /\b(feat|ft|featuring|with)\b.*$/i;
 const VERSION_REGEX =
   /\b(remix|edit|live|radio edit|extended|mix|version)\b.*$/i;
 
+/** Key normalisation used for song identity: also drops "feat." and version suffixes */
 export function normalizeText(text: string): string {
-  return text
-    .replace(FEAT_REGEX, "")
-    .replace(VERSION_REGEX, "")
-    .replace(/\(.*?\)|\[.*?\]/g, "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizeBase(text.replace(FEAT_REGEX, "").replace(VERSION_REGEX, ""));
 }
 
 export function normalizedSongKey(title: string, artist: string): string {

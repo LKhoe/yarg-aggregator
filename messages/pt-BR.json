@@ -101,6 +101,8 @@
     "noFileSelected": "Por favor, selecione um arquivo primeiro",
     "failedToDeserialize": "Falha ao desserializar arquivo de cache",
     "unsupportedVersion": "Versão do cache de músicas não suportada ({found}). Esta página lê a versão {expected}; atualize o YARG, deixe ele escanear as músicas de novo e envie o cache novo.",
+    "corruptCache": "Não foi possível ler este cache de músicas: o arquivo parece corrompido ou incompleto. Deixe o YARG escanear as músicas de novo e envie o songcache.bin novo.",
+    "skippedEntries": "{count} entradas não puderam ser lidas e foram ignoradas.",
     "successLoaded": "Carregado com sucesso {count} músicas do cache",
     "saveToDatabase": "Salvar no Banco de Dados",
     "saveButton": "Salvar {count} Músicas no Banco de Dados",
