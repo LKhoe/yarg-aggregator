@@ -406,7 +406,7 @@ export default function CacheDeserializer() {
               <code className="flex-1 bg-muted rounded px-3 py-2 text-xs break-all">
                 %userprofile%\AppData\LocalLow\YARC\YARG\release\songcache.bin
               </code>
-              <Button type="button" variant="outline" size="icon" className="shrink-0"
+              <Button type="button" variant="outline" size="icon" className="shrink-0" aria-label={t("a11y.copyPath")}
                 onClick={() => { navigator.clipboard.writeText("%userprofile%\\AppData\\LocalLow\\YARC\\YARG\\release\\songcache.bin"); toast.success(t("cacheDeserializer.songcacheDialog.copiedToClipboard")); }}>
                 <Copy className="h-3.5 w-3.5" />
               </Button>
@@ -421,7 +421,7 @@ export default function CacheDeserializer() {
               <code className="flex-1 bg-muted rounded px-3 py-2 text-xs break-all">
                 ~/Library/Application Support/YARC/YARG/release/songcache.bin
               </code>
-              <Button type="button" variant="outline" size="icon" className="shrink-0"
+              <Button type="button" variant="outline" size="icon" className="shrink-0" aria-label={t("a11y.copyPath")}
                 onClick={() => { navigator.clipboard.writeText("~/Library/Application Support/YARC/YARG/release/songcache.bin"); toast.success(t("cacheDeserializer.songcacheDialog.copiedToClipboard")); }}>
                 <Copy className="h-3.5 w-3.5" />
               </Button>
@@ -436,7 +436,7 @@ export default function CacheDeserializer() {
               <code className="flex-1 bg-muted rounded px-3 py-2 text-xs break-all">
                 ~/.config/unity3d/YARC/YARG/release/songcache.bin
               </code>
-              <Button type="button" variant="outline" size="icon" className="shrink-0"
+              <Button type="button" variant="outline" size="icon" className="shrink-0" aria-label={t("a11y.copyPath")}
                 onClick={() => { navigator.clipboard.writeText("~/.config/unity3d/YARC/YARG/release/songcache.bin"); toast.success(t("cacheDeserializer.songcacheDialog.copiedToClipboard")); }}>
                 <Copy className="h-3.5 w-3.5" />
               </Button>

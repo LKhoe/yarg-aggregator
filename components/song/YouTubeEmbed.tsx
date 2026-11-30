@@ -178,7 +178,7 @@ export default function YouTubeEmbed({ videoId, url }: YouTubeEmbedProps) {
           size="icon-sm"
           onClick={togglePlay}
           disabled={!ready}
-          aria-label={playing ? "Pause" : "Play"}
+          aria-label={playing ? t("a11y.pause") : t("a11y.play")}
         >
           {!ready ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -202,7 +202,7 @@ export default function YouTubeEmbed({ videoId, url }: YouTubeEmbedProps) {
           }}
           role="slider"
           tabIndex={0}
-          aria-label="Audio progress"
+          aria-label={t("a11y.audioProgress")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progress}
@@ -228,7 +228,7 @@ export default function YouTubeEmbed({ videoId, url }: YouTubeEmbedProps) {
           size="icon-sm"
           onClick={toggleMute}
           disabled={!ready}
-          aria-label={muted ? "Unmute" : "Mute"}
+          aria-label={muted ? t("a11y.unmute") : t("a11y.mute")}
         >
           {muted ? (
             <VolumeX className="h-3.5 w-3.5" />

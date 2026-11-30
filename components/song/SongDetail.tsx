@@ -61,7 +61,7 @@ export default function SongDetail({
           {t("songDetail.title")}
         </CardTitle>
         <CardAction>
-          <Button variant="ghost" size="icon-sm" onClick={onClose}>
+          <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("a11y.close")}>
             <X className="h-4 w-4" />
           </Button>
         </CardAction>

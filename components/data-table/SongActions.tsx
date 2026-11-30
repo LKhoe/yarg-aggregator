@@ -125,6 +125,12 @@ export function SongActions({
             variant="ghost"
             size="icon"
             onClick={handleToggleFavorite}
+            aria-label={
+              isFavorited
+                ? t("songActions.removeFromFavorites")
+                : t("songActions.addToFavorites")
+            }
+            aria-pressed={isFavorited}
             className="h-8 w-8 sm:h-10 sm:w-10"
           >
             <Heart
@@ -154,6 +160,7 @@ export function SongActions({
                   size="icon"
                   className="h-8 w-8 sm:h-10 sm:w-10"
                   onClick={(e) => e.stopPropagation()}
+                  aria-label={t("songActions.addToList")}
                 >
                   <ListPlus className="h-3 w-3 sm:h-4 sm:w-4 text-foreground" />
                 </Button>

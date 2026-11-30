@@ -746,5 +746,37 @@
       "history": "历史记录",
       "noConversations": "暂无对话"
     }
+  },
+  "a11y": {
+    "goBack": "返回",
+    "openConversations": "打开对话",
+    "toggleConversations": "切换对话侧边栏",
+    "revokeDevice": "撤销设备",
+    "removeFromList": "从列表中移除歌曲",
+    "deleteInstallation": "删除安装",
+    "removeSong": "移除歌曲",
+    "deleteUser": "删除用户",
+    "sendMessage": "发送消息",
+    "copyPath": "复制路径",
+    "deleteConversation": "删除对话",
+    "close": "关闭",
+    "decreaseMinCount": "减少最小数量",
+    "increaseMinCount": "增加最小数量",
+    "download": "下载",
+    "downloadSong": "下载歌曲",
+    "downloadUnavailable": "无可用下载",
+    "songRow": "{name} – {artist}",
+    "clearArtistFilter": "清除艺术家筛选",
+    "clearAlbumFilter": "清除专辑筛选",
+    "clearCharterFilter": "清除谱面作者筛选",
+    "expandFilters": "展开筛选",
+    "collapseFilters": "收起筛选",
+    "audioProgress": "音频进度",
+    "play": "播放",
+    "pause": "暂停",
+    "mute": "静音",
+    "unmute": "取消静音",
+    "clearSelection": "清除选择",
+    "openOptions": "打开选项"
   }
 }

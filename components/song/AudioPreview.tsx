@@ -97,7 +97,7 @@ export default function AudioPreview({
           variant="ghost"
           size="icon-sm"
           onClick={togglePlay}
-          aria-label={playing ? "Pause" : "Play"}
+          aria-label={playing ? t("a11y.pause") : t("a11y.play")}
         >
           {playing ? (
             <Pause className="h-4 w-4" />
@@ -118,7 +118,7 @@ export default function AudioPreview({
           }}
           role="slider"
           tabIndex={0}
-          aria-label="Audio progress"
+          aria-label={t("a11y.audioProgress")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progress}
@@ -143,7 +143,7 @@ export default function AudioPreview({
           variant="ghost"
           size="icon-sm"
           onClick={toggleMute}
-          aria-label={muted ? "Unmute" : "Mute"}
+          aria-label={muted ? t("a11y.unmute") : t("a11y.mute")}
         >
           {muted ? (
             <VolumeX className="h-3.5 w-3.5" />

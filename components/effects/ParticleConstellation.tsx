@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 interface Particle {
   x: number;
@@ -22,6 +23,7 @@ const MOUSE_FORCE = 0.02;
 const CELL_SIZE = CONNECTION_DISTANCE;
 
 export function ParticleConstellation({ className }: { className?: string }) {
+  const reduceMotion = usePrefersReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000 });
   const particlesRef = useRef<Particle[]>([]);
@@ -48,7 +50,7 @@ export function ParticleConstellation({ className }: { className?: string }) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || reduceMotion) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -217,11 +219,13 @@ export function ParticleConstellation({ className }: { className?: string }) {
       parent?.removeEventListener("mousemove", handleMouseMove);
       parent?.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [initParticles]);
+  }, [initParticles, reduceMotion]);
 
   return (
     <canvas
       ref={canvasRef}
+      hidden={reduceMotion}
+      aria-hidden="true"
       className={`absolute inset-0 pointer-events-none ${className ?? ""}`}
     />
   );

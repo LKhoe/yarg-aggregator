@@ -140,6 +140,7 @@ export function ConversationList({
                       size="icon-sm"
                       className="opacity-0 group-hover:opacity-100 shrink-0"
                       onClick={(e) => e.stopPropagation()}
+                      aria-label={t("a11y.deleteConversation")}
                     >
                       <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>

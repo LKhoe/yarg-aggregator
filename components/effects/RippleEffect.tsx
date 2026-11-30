@@ -2,6 +2,7 @@
 
 import { useCallback, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 interface RippleEffectProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -16,11 +17,12 @@ export function RippleEffect({
   ...props
 }: RippleEffectProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = usePrefersReducedMotion();
 
   const createRipple = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const container = containerRef.current;
-      if (!container) return;
+      if (!container || reduceMotion) return;
 
       const rect = container.getBoundingClientRect();
       const x = e.clientX - rect.left;
@@ -48,7 +50,7 @@ export function RippleEffect({
       container.appendChild(ripple);
       ripple.addEventListener("animationend", () => ripple.remove());
     },
-    [color],
+    [color, reduceMotion],
   );
 
   return (

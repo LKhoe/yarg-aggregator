@@ -1,15 +1,19 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 export function useCountUp(target: number, duration = 800): number {
   const [value, setValue] = useState(0);
   const prevTarget = useRef(0);
+  const reduceMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     if (target === prevTarget.current) return;
     const from = prevTarget.current;
     prevTarget.current = target;
+
+    if (reduceMotion) return;
 
     if (target === 0) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the animated value when the target drops to 0
@@ -34,7 +38,8 @@ export function useCountUp(target: number, duration = 800): number {
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
+  }, [target, duration, reduceMotion]);
 
-  return value;
+  // With reduced motion the effect is skipped and the target is shown directly
+  return reduceMotion ? target : value;
 }

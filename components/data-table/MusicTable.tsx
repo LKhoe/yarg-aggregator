@@ -53,6 +53,7 @@ import {
   ComboboxEmpty,
 } from "@/components/ui/combobox";
 import { useGenres } from "@/hooks/use-genres";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { ProviderMusic, PaginatedResponse } from "@/types";
 import { DifficultyMedal } from "@/components/ui/difficulty-medal";
 import { InstrumentIcon } from "@/components/ui/instrument-icon";
@@ -179,18 +180,29 @@ const MusicRow = memo(
     virtualIndex,
     measureRef,
   }: MusicRowProps) {
+    const { t } = useTranslations();
+    const reduceMotion = usePrefersReducedMotion();
+    const selectSong = (row: HTMLElement) => {
+      const rect = row.getBoundingClientRect();
+      onSongSelect?.({ song: music, rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height } });
+    };
     return (
       <TableRow
-        className={`group/row cursor-pointer row-pop transition-[background-color,box-shadow,transform] duration-200 hover:bg-primary/4 ${music.installed ? "bg-green-500/5 hover:bg-green-500/10" : ""}`}
-        onClick={(e) => {
-          const row = e.currentTarget;
-          const rect = row.getBoundingClientRect();
-          onSongSelect?.({ song: music, rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height } });
+        className={`group/row cursor-pointer row-pop transition-[background-color,box-shadow,transform] duration-200 hover:bg-primary/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${music.installed ? "bg-green-500/5 hover:bg-green-500/10" : ""}`}
+        tabIndex={0}
+        aria-label={t("a11y.songRow", { name: music.name, artist: music.artist })}
+        onClick={(e) => selectSong(e.currentTarget)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          // Keys pressed on inner buttons/links/inputs belong to them
+          if (e.target !== e.currentTarget) return;
+          e.preventDefault(); // keep Space from scrolling the page
+          selectSong(e.currentTarget);
         }}
         data-index={virtualIndex}
         ref={(el) => {
           measureRef?.(el);
-          if (el && animationDelay !== undefined) {
+          if (el && animationDelay !== undefined && !reduceMotion) {
             el.style.opacity = "0";
             el.style.animation = `fade-slide-up 0.3s ease-out ${animationDelay}ms forwards`;
             el.addEventListener("animationend", () => {
@@ -229,6 +241,7 @@ const MusicRow = memo(
             </div>
             <div className="min-w-0 flex-1">
               <div
+                title={music.name}
                 className={`max-w-25 sm:max-w-50 truncate text-xs sm:text-sm flex items-center gap-1 transition-colors duration-200 group-hover/row:text-primary ${music.installed ? "text-green-600 dark:text-green-400 font-medium" : ""}`}
               >
                 {music.installed && (
@@ -237,6 +250,7 @@ const MusicRow = memo(
                 {music.name}
               </div>
               <div
+                title={music.artist}
                 className={`max-w-25 sm:max-w-50 truncate text-xs sm:text-sm sm:hidden ${music.installed ? "text-green-600/80 dark:text-green-400/80" : "text-muted-foreground"}`}
               >
                 {music.artist}
@@ -245,11 +259,13 @@ const MusicRow = memo(
           </div>
         </TableCell>
         <TableCell
+          title={music.artist}
           className={`max-w-15 sm:max-w-37.5 truncate text-xs sm:text-sm hidden sm:table-cell ${music.installed ? "text-green-600 dark:text-green-400" : ""}`}
         >
           {music.artist}
         </TableCell>
         <TableCell
+          title={music.album ?? undefined}
           className={`hidden md:table-cell max-w-15 sm:max-w-37.5 truncate text-xs sm:text-sm ${music.installed ? "text-green-600/80 dark:text-green-400/80" : ""}`}
         >
           {music.album}
@@ -308,6 +324,7 @@ const MusicRow = memo(
                 size="icon"
                 asChild
                 className="h-8 w-8 sm:h-10 sm:w-10"
+                aria-label={t("a11y.downloadSong")}
               >
                 <a
                   href={music.downloadUrls[0].url}
@@ -323,6 +340,7 @@ const MusicRow = memo(
                 size="icon"
                 disabled
                 className="h-8 w-8 sm:h-10 sm:w-10"
+                aria-label={t("a11y.downloadUnavailable")}
               >
                 <Download className="h-3 w-3 sm:h-4 sm:w-4" />
               </Button>
@@ -392,7 +410,7 @@ function ExpandableContent({
                 >
                   <Badge variant="secondary" className="text-xs gap-1 pr-1 active-filter-badge">
                     {artist}
-                    <button onClick={onClearArtist} className="ml-1 hover:opacity-70" aria-label="Clear artist filter">
+                    <button onClick={onClearArtist} className="ml-1 hover:opacity-70" aria-label={t("a11y.clearArtistFilter")}>
                       <X className="h-3 w-3" />
                     </button>
                   </Badge>
@@ -408,7 +426,7 @@ function ExpandableContent({
                 >
                   <Badge variant="secondary" className="text-xs gap-1 pr-1 active-filter-badge">
                     {albumFilter}
-                    <button onClick={onClearAlbum} className="ml-1 hover:opacity-70" aria-label="Clear album filter">
+                    <button onClick={onClearAlbum} className="ml-1 hover:opacity-70" aria-label={t("a11y.clearAlbumFilter")}>
                       <X className="h-3 w-3" />
                     </button>
                   </Badge>
@@ -424,7 +442,7 @@ function ExpandableContent({
                 >
                   <Badge variant="secondary" className="text-xs gap-1 pr-1 active-filter-badge">
                     {charter}
-                    <button onClick={onClearCharter} className="ml-1 hover:opacity-70" aria-label="Clear charter filter">
+                    <button onClick={onClearCharter} className="ml-1 hover:opacity-70" aria-label={t("a11y.clearCharterFilter")}>
                       <X className="h-3 w-3" />
                     </button>
                   </Badge>
@@ -1068,7 +1086,8 @@ export default function MusicTable({
                   size="icon"
                   onClick={() => setShowFilters((v) => !v)}
                   className="h-9 w-9"
-                  aria-label={showFilters ? "Collapse filters" : "Expand filters"}
+                  aria-label={showFilters ? t("a11y.collapseFilters") : t("a11y.expandFilters")}
+                  aria-expanded={showFilters}
                 >
                   <ChevronDown
                     className={`h-4 w-4 transition-transform duration-200 ${showFilters ? "rotate-180" : ""}`}
