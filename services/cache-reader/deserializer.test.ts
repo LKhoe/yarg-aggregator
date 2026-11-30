@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import deserializeCache from "./deserializer";
-import { CacheVersionError } from "./Song/Cache/CacheHandler";
+import { CacheReadError, readYargCache } from "./deserializer";
 import {
   CACHE_VERSION_26_10_28,
   CACHE_VERSION_V0_15,
 } from "./Song/Cache/CacheReadStrings";
 import { ChartFormat } from "./Song/Entries/IniSubEntry";
-import { UnpackedIniEntry } from "./Song/Entries/UnpackedIniEntry";
 
 // Minimal writer for the binary layout YARG.Core's CacheHandler.Serialize produces
 class Writer {
@@ -68,7 +66,21 @@ interface SongSpec {
   chartFileName: string;
   title: string;
   artist: string;
+  // part index (AvailableParts field order) -> intensity; the rest stay absent
+  parts?: Record<number, number>;
+  // writes a node too short to parse instead of the entry
+  broken?: boolean;
 }
+
+const PART = {
+  FiveFretGuitar: 1,
+  FiveFretBass: 2,
+  Keys: 5,
+  SixFretGuitar: 6,
+  ProDrums: 11,
+  LeadVocals: 19,
+  HarmonyVocals: 20,
+};
 
 function writeSong(version: number, song: SongSpec, index: number): Writer {
   const v2610 = version >= CACHE_VERSION_26_10_28;
@@ -83,7 +95,12 @@ function writeSong(version: number, song: SongSpec, index: number): Writer {
 
   // SongEntry
   w.raw(new Uint8Array(20).fill(index + 1)); // hash
-  w.raw(new Uint8Array(42).fill(0xff)); // available parts
+  const parts = new Uint8Array(42).fill(0xff); // available parts, all absent
+  for (const [part, intensity] of Object.entries(song.parts ?? {})) {
+    parts[Number(part) * 2] = 1;
+    parts[Number(part) * 2 + 1] = intensity & 0xff;
+  }
+  w.raw(parts);
   for (let c = 0; c < 9; c++) w.i32(index); // string category indices
   if (v2610) w.str(`guid-${index}`);
   w.bool(false).bool(false).i32(1).i32(2); // master, loop, album/playlist track
@@ -112,7 +129,13 @@ function buildCache(version: number, songs: SongSpec[]): File {
   const categories = [
     songs.map((s) => s.title),
     songs.map((s) => s.artist),
-    ...Array.from({ length: 7 }, () => songs.map(() => "x")),
+    songs.map(() => "x"), // albums
+    songs.map(() => "x"), // genres
+    songs.map(() => "x"), // subgenres
+    songs.map(() => "1999"), // years
+    songs.map(() => "x"), // charters
+    songs.map(() => "x"), // playlists
+    songs.map(() => "x"), // sources
   ];
   for (const strings of categories) {
     const cat = new Writer().i32(strings.length);
@@ -123,7 +146,9 @@ function buildCache(version: number, songs: SongSpec[]): File {
 
   const dir = new Writer().str("/songs");
   dir.i32(songs.length);
-  songs.forEach((s, i) => dir.node(writeSong(version, s, i)));
+  songs.forEach((s, i) =>
+    dir.node(s.broken ? new Writer().u8(1) : writeSong(version, s, i)),
+  );
   dir.i32(0); // no .sng entries
   w.i32(1).node(dir);
 
@@ -148,61 +173,119 @@ const SONGS: SongSpec[] = [
   },
 ];
 
-describe("deserializeCache", () => {
-  it("reads the YARG v0.15 layout (26_04_28_00)", async () => {
-    const entries = (await deserializeCache(
+describe("readYargCache", () => {
+  it("reads the YARG v0.15 layout (26_04_28_00) into flat records", async () => {
+    const { songs, skipped } = await readYargCache(
       buildCache(CACHE_VERSION_V0_15, SONGS),
-    )) as UnpackedIniEntry[];
+    );
 
-    expect(entries).toHaveLength(2);
-    expect(entries[0]._metadata.Name).toBe("Song");
-    expect(entries[0]._metadata.Artist).toBe("Artist");
-    expect(entries[0].ChartFileName).toBe("notes.chart");
-    expect(entries[1].ChartFileName).toBe("notes.txt");
-    expect(entries[1]._metadata.CharterVocals).toBe("charter11");
-    expect(entries[1]._settings.OverdriveMidiNote).toBe(116);
-    expect(entries[1].Cover).toBe("album.png");
-    expect(entries[1].AudioFile).toBe("");
+    expect(skipped).toBe(0);
+    expect(songs).toHaveLength(2);
+    expect(songs[0]).toMatchObject({
+      title: "Song",
+      artist: "Artist",
+      year: 1999,
+      lengthMs: 180000,
+      kind: "ini",
+      location: "/songs/Artist - Song",
+    });
+    expect(songs[0].hash).toBe("01".repeat(20));
+    expect(songs[1].hash).toBe("02".repeat(20));
+    // internals are not part of the record
+    expect(Object.keys(songs[0])).not.toContain("_metadata");
   });
 
   it("reads the YARG.Core 26_10_28_00 layout", async () => {
-    const entries = (await deserializeCache(
+    const { songs } = await readYargCache(
       buildCache(CACHE_VERSION_26_10_28, SONGS),
-    )) as UnpackedIniEntry[];
+    );
 
-    expect(entries).toHaveLength(2);
-    const [chart, ultrastar] = entries;
-    expect(chart._metadata.Name).toBe("Song");
-    expect(chart.HarmonyChartFileName).toBe("");
-    expect(ultrastar._metadata.Name).toBe("Tune");
-    expect(ultrastar.ChartFileName).toBe("Singer - Tune.txt");
-    expect(ultrastar.HarmonyChartFileName).toBe("duet.txt");
-
-    const m = ultrastar._metadata;
-    expect(m.YargGuid).toBe("guid-1");
-    expect(m.CleanVocals).toBe(true);
-    expect(m.VenueHint).toBe("venue");
-    expect(m.VocalGender).toBe(0);
-    expect(m.ReleaseDate?.toISOString()).toBe("2001-02-03T00:00:00.000Z");
-    expect(m.CreditArrangedBy).toBe("credit1");
-    expect(m.CreditBackground).toBe("credit2");
-    expect(m.CreditWrittenBy).toBe("credit13");
-    expect(m.CharterBass6F).toBe("charter2");
-    expect(m.CharterRhythm6F).toBe("charter13");
-    expect(m.CharterVocals).toBe("charter15");
-    expect(ultrastar._settings.OverdriveMidiNote).toBe(116);
-    expect(ultrastar.Cover).toBe("album.png");
-    expect(ultrastar.AudioFile).toBe("song.ogg");
+    expect(songs.map((s) => s.title)).toEqual(["Song", "Tune"]);
+    expect(songs[1].artist).toBe("Singer");
+    expect(songs[1].kind).toBe("ini");
   });
 
-  it("rejects other cache versions with the supported list", async () => {
-    const error = await deserializeCache(buildCache(25010100, SONGS)).catch(
+  it("applies the best-variant fallback once", async () => {
+    const { songs } = await readYargCache(
+      buildCache(CACHE_VERSION_26_10_28, [
+        {
+          ...SONGS[0],
+          parts: {
+            [PART.SixFretGuitar]: 3, // no five fret: falls back to six fret
+            [PART.FiveFretBass]: 5,
+            [PART.ProDrums]: 2, // only pro drums
+            [PART.LeadVocals]: 4,
+          },
+        },
+        {
+          ...SONGS[1],
+          parts: {
+            [PART.FiveFretGuitar]: 6,
+            [PART.SixFretGuitar]: 1, // five fret wins
+            [PART.HarmonyVocals]: 0,
+            [PART.Keys]: 0, // intensity 0 still counts as present
+          },
+        },
+      ]),
+    );
+
+    expect(songs[0].instruments).toEqual({
+      guitar: 3,
+      bass: 5,
+      drums: 2,
+      keys: null,
+      vocals: 4,
+    });
+    expect(songs[0].vocalParts).toBe(1);
+    expect(songs[1].instruments.guitar).toBe(6);
+    expect(songs[1].instruments.keys).toBe(0);
+    expect(songs[1].instruments.vocals).toBe(0);
+    expect(songs[1].vocalParts).toBe(2);
+    // a song without parts has none
+    const { songs: bare } = await readYargCache(
+      buildCache(CACHE_VERSION_26_10_28, SONGS),
+    );
+    expect(bare[0].instruments).toEqual({
+      guitar: null,
+      bass: null,
+      drums: null,
+      keys: null,
+      vocals: null,
+    });
+    expect(bare[0].vocalParts).toBeNull();
+  });
+
+  it("counts entries that fail to parse as skipped and keeps the rest", async () => {
+    const { songs, skipped } = await readYargCache(
+      buildCache(CACHE_VERSION_26_10_28, [
+        SONGS[0],
+        { ...SONGS[1], broken: true },
+      ]),
+    );
+    expect(skipped).toBe(1);
+    expect(songs.map((s) => s.title)).toEqual(["Song"]);
+  });
+
+  it("rejects other cache versions as unsupported_version", async () => {
+    const error = await readYargCache(buildCache(25010100, SONGS)).catch(
       (e: unknown) => e,
     );
-    expect(error).toBeInstanceOf(CacheVersionError);
-    expect((error as CacheVersionError).found).toBe("25_01_01_00");
-    expect((error as CacheVersionError).expected).toBe(
-      "26_04_28_00, 26_10_28_00",
-    );
+    expect(error).toBeInstanceOf(CacheReadError);
+    const e = error as CacheReadError;
+    expect(e.kind).toBe("unsupported_version");
+    expect(e.found).toBe("25_01_01_00");
+    expect(e.expected).toBe("26_04_28_00, 26_10_28_00");
+  });
+
+  it("reports a truncated or empty file as corrupt, not as zero songs", async () => {
+    const full = buildCache(CACHE_VERSION_26_10_28, SONGS);
+    const bytes = new Uint8Array(await full.arrayBuffer());
+    const truncated = new File([bytes.slice(0, 80)], "songcache.bin");
+
+    for (const file of [truncated, new File([], "songcache.bin")]) {
+      const error = await readYargCache(file).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(CacheReadError);
+      expect((error as CacheReadError).kind).toBe("corrupt");
+    }
   });
 });

@@ -51,43 +51,33 @@ export class CacheHandler {
   private static _progress: ScanProgressTracker = new ScanProgressTracker();
 
   public cacheEntries: SongEntry[] = [];
+  /** Entries that could not be parsed on their own */
+  public skippedEntries = 0;
   public cacheCONModifications: Map<string, QuickCONMods> = new Map();
 
   public static get Progress(): ScanProgressTracker {
     return this._progress;
   }
 
+  /**
+   * Reads the whole cache file into `handler`. Throws CacheVersionError for an
+   * unsupported version and lets any other parse error through (the caller
+   * decides it means "corrupt"). Entries that fail on their own are counted
+   * in `handler.skippedEntries` instead.
+   */
   public static async QuickScan(
     handler: CacheHandler,
-    cacheLocation: File,
-  ): Promise<boolean> {
-    try {
-      const cacheFile = await CacheHandler.LoadCacheToMemory(cacheLocation);
-      if (cacheFile != null) {
-        // _progress.Stage = ScanStage.LoadingCache;
-        handler.Deserialize_Quick(cacheFile.data, cacheFile.version);
-      }
-    } catch (ex) {
-      if (ex instanceof CacheVersionError) {
-        throw ex;
-      }
-      console.error("Error occurred during quick cache file read!", ex);
-    }
-
-    if (handler.cacheEntries.length === 0) {
-      return false;
-    }
-
-    return true;
+    cacheLocation: Blob,
+  ): Promise<void> {
+    const cacheFile = await CacheHandler.LoadCacheToMemory(cacheLocation);
+    handler.Deserialize_Quick(cacheFile.data, cacheFile.version);
   }
 
   private static async LoadCacheToMemory(
-    cacheLocation: File,
-  ): Promise<{ data: FixedArray; version: number } | null> {
-    // File object - check if it exists and has content
-    if (cacheLocation.size === 0) {
-      console.log("Cache file is empty");
-      return null;
+    cacheLocation: Blob,
+  ): Promise<{ data: FixedArray; version: number }> {
+    if (cacheLocation.size < 5) {
+      throw new Error("Cache file is empty or truncated");
     }
 
     // For File object, read as ArrayBuffer and convert to Buffer
@@ -203,16 +193,15 @@ export class CacheHandler {
     const directory = stream.ReadString();
     const loop1 = new CacheLoopable(stream);
     for (const node of loop1) {
-      const entry = UnpackedIniEntry.ForceDeserialize(
-        directory,
-        node.Slice,
-        strings,
+      this.TryAddEntry(() =>
+        UnpackedIniEntry.ForceDeserialize(directory, node.Slice, strings),
       );
-      this.AddEntry(entry);
     }
     const loop2 = new CacheLoopable(stream);
     for (const node of loop2) {
-      this.AddEntry(SngEntry.ForceDeserialize(directory, node.Slice, strings));
+      this.TryAddEntry(() =>
+        SngEntry.ForceDeserialize(directory, node.Slice, strings),
+      );
     }
   }
 
@@ -235,36 +224,48 @@ export class CacheHandler {
 
     const loop = new CacheLoopable(stream);
     for (const node of loop) {
-      const name = node.Slice.ReadString();
-      node.Slice.ReadByte(); // entry index, not needed
+      this.TryAddEntry(() => {
+        const name = node.Slice.ReadString();
+        node.Slice.ReadByte(); // entry index, not needed
 
-      // Unpacked PKG entries share the unpacked CON layout (subName, midi
-      // last write, then the RBCON fields); only the file extensions differ.
-      const entry =
-        type === CONEntryType.PackedCONEntry
-          ? PackedRBCONEntry.ForceDeserialize(
-              listings,
-              root,
-              name,
-              node.Slice,
-              strings,
-            )
-          : UnpackedRBCONEntry.ForceDeserialize(
-              root,
-              name,
-              node.Slice,
-              strings,
-            );
+        // Unpacked PKG entries share the unpacked CON layout (subName, midi
+        // last write, then the RBCON fields); only the file extensions differ.
+        const entry =
+          type === CONEntryType.PackedCONEntry
+            ? PackedRBCONEntry.ForceDeserialize(
+                listings,
+                root,
+                name,
+                node.Slice,
+                strings,
+              )
+            : UnpackedRBCONEntry.ForceDeserialize(
+                root,
+                name,
+                node.Slice,
+                strings,
+              );
 
-      const mods = this.cacheCONModifications.get(name);
-      if (mods) {
-        entry.UpdateInfo(
-          mods.UpdateDirectoryAndDtaLastWrite,
-          mods.UpdateMidi,
-          mods.Upgrade,
-        );
-      }
-      this.AddEntry(entry);
+        const mods = this.cacheCONModifications.get(name);
+        if (mods) {
+          entry.UpdateInfo(
+            mods.UpdateDirectoryAndDtaLastWrite,
+            mods.UpdateMidi,
+            mods.Upgrade,
+          );
+        }
+        return entry;
+      });
+    }
+  }
+
+  // Each entry sits in its own length-prefixed node, so one bad entry cannot
+  // desync the ones after it.
+  private TryAddEntry(read: () => SongEntry): void {
+    try {
+      this.AddEntry(read());
+    } catch {
+      this.skippedEntries++;
     }
   }
 

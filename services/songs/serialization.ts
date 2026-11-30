@@ -1,9 +1,28 @@
-import type { SongEntry } from "@/services/cache-reader/Song/Entries/SongEntry";
+import type {
+  InstalledSongRecord,
+  InstrumentDifficulties,
+} from "@/services/cache-reader/deserializer";
 
 // =============================================================================
-// Serialization helpers for API transport (client-safe, no DB dependencies)
+// Wire format for the browser → API upload (client-safe, no DB dependencies)
 // =============================================================================
 
+/** What the browser sends per song: just the fields the import uses (no paths or hashes) */
+export interface SerializedInstalledSong {
+  title: string;
+  artist: string;
+  album: string;
+  genre: string;
+  year: number | null;
+  charter: string;
+  instruments: InstrumentDifficulties;
+  vocalParts: 1 | 2 | null;
+}
+
+/**
+ * Legacy wire shape (raw metadata + per-part intensities), still accepted by the
+ * server so a tab that was open across a deploy keeps working.
+ */
 export interface SerializedSongEntry {
   metadata: {
     Name: string;
@@ -28,31 +47,17 @@ export interface SerializedSongEntry {
   };
 }
 
-/**
- * Serializes a SongEntry for API transport (removes non-serializable fields)
- */
-export function serializeSongEntry(entry: SongEntry): SerializedSongEntry {
+export function serializeInstalledSong(
+  record: InstalledSongRecord,
+): SerializedInstalledSong {
   return {
-    metadata: {
-      Name: entry._metadata.Name,
-      Artist: entry._metadata.Artist,
-      Album: entry._metadata.Album,
-      Genre: entry._metadata.Genre,
-      Year: entry._metadata.Year,
-      Charter: entry._metadata.Charter,
-    },
-    parts: {
-      FiveFretGuitar: { Intensity: entry._parts.FiveFretGuitar.Intensity },
-      FiveFretBass: { Intensity: entry._parts.FiveFretBass.Intensity },
-      SixFretGuitar: { Intensity: entry._parts.SixFretGuitar.Intensity },
-      SixFretBass: { Intensity: entry._parts.SixFretBass.Intensity },
-      FourLaneDrums: { Intensity: entry._parts.FourLaneDrums.Intensity },
-      FiveLaneDrums: { Intensity: entry._parts.FiveLaneDrums.Intensity },
-      ProDrums: { Intensity: entry._parts.ProDrums.Intensity },
-      Keys: { Intensity: entry._parts.Keys.Intensity },
-      ProKeys: { Intensity: entry._parts.ProKeys.Intensity },
-      LeadVocals: { Intensity: entry._parts.LeadVocals.Intensity },
-      HarmonyVocals: { Intensity: entry._parts.HarmonyVocals.Intensity },
-    },
+    title: record.title,
+    artist: record.artist,
+    album: record.album,
+    genre: record.genre,
+    year: record.year,
+    charter: record.charter,
+    instruments: record.instruments,
+    vocalParts: record.vocalParts,
   };
 }

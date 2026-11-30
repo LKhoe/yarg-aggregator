@@ -101,6 +101,8 @@
     "noFileSelected": "Please select a file first",
     "failedToDeserialize": "Failed to deserialize cache file",
     "unsupportedVersion": "Unsupported song cache version ({found}). This page reads version {expected}; update YARG and let it rescan your songs, then upload the new cache.",
+    "corruptCache": "This song cache could not be read: the file looks corrupt or incomplete. Let YARG rescan your songs and upload the new songcache.bin.",
+    "skippedEntries": "{count} entries could not be read and were skipped.",
     "successLoaded": "Successfully loaded {count} songs from cache",
     "saveToDatabase": "Save to Database",
     "saveButton": "Save {count} Songs to Database",

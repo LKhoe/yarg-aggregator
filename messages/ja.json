@@ -101,6 +101,8 @@
     "noFileSelected": "まずファイルを選択してください",
     "failedToDeserialize": "キャッシュファイルのデシリアライズに失敗しました",
     "unsupportedVersion": "サポートされていない楽曲キャッシュのバージョンです（{found}）。このページはバージョン{expected}を読み込みます。YARGを更新して楽曲を再スキャンしてから、新しいキャッシュをアップロードしてください。",
+    "corruptCache": "この楽曲キャッシュを読み込めませんでした。ファイルが破損しているか不完全のようです。YARGで楽曲を再スキャンしてから、新しいsongcache.binをアップロードしてください。",
+    "skippedEntries": "{count}件のエントリを読み込めなかったためスキップしました。",
     "successLoaded": "キャッシュから{count}曲を正常に読み込みました",
     "saveToDatabase": "データベースに保存",
     "saveButton": "{count}曲をデータベースに保存",
