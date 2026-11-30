@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 // Waves: these still use their own auth until they move onto the pipeline.
-const NOT_MIGRATED = ["app/api/import/", "app/api/admin/agent/route.ts"];
+const NOT_MIGRATED = ["app/api/import/"];
 
 function routeFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
