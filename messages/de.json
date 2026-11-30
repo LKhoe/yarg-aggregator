@@ -518,6 +518,10 @@
       "digest": "Digest",
       "failedToLoad": "Fehler beim Laden der Überwachungsdaten",
       "tryAgain": "Erneut versuchen"
+    },
+    "chartEditor": {
+      "title": "Chart-Editor",
+      "description": ".mid/.chart-Dateien hochladen, bearbeiten und exportieren"
     }
   },
   "songLyrics": {

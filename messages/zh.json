@@ -518,6 +518,10 @@
       "digest": "摘要",
       "failedToLoad": "加载监控数据失败",
       "tryAgain": "重试"
+    },
+    "chartEditor": {
+      "title": "谱面编辑器",
+      "description": "上传、编辑和导出 .mid/.chart 文件"
     }
   },
   "songLyrics": {

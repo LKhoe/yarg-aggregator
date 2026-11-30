@@ -518,6 +518,10 @@
       "digest": "Resumen",
       "failedToLoad": "Error al cargar datos de monitoreo",
       "tryAgain": "Intentar de nuevo"
+    },
+    "chartEditor": {
+      "title": "Editor de Charts",
+      "description": "Sube, edita y exporta archivos .mid/.chart"
     }
   },
   "songLyrics": {
