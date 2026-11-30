@@ -518,6 +518,10 @@
       "digest": "ダイジェスト",
       "failedToLoad": "モニタリングデータの読み込みに失敗しました",
       "tryAgain": "再試行"
+    },
+    "chartEditor": {
+      "title": "チャートエディター",
+      "description": ".mid/.chart ファイルのアップロード、編集、エクスポート"
     }
   },
   "songLyrics": {

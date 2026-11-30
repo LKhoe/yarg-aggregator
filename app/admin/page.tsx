@@ -40,14 +40,14 @@ function AdminDashboardContent() {
       icon: HardDrive,
     },
     {
-      title: "Monitoring",
-      description: "Queue health, DB stats, Web Vitals, and API errors",
+      title: t("admin.monitoring.title"),
+      description: t("admin.monitoring.subtitle"),
       href: "/admin/monitoring",
       icon: Activity,
     },
     {
-      title: "Batch Extractor",
-      description: "Extract song data from STFS / CON packages in your browser",
+      title: t("batchExtractor.title"),
+      description: t("batchExtractor.description"),
       href: "/admin/batch-extractor",
       icon: FileArchive,
     },
@@ -64,15 +64,14 @@ function AdminDashboardContent() {
       icon: CloudDownload,
     },
     {
-      title: "AI Agent",
-      description:
-        "Natural language search, recommendations, and setlist curation",
+      title: t("agent.title"),
+      description: t("agent.subtitle"),
       href: "/admin/agent",
       icon: Bot,
     },
     {
-      title: "Chart Editor",
-      description: "Upload, edit, and export .mid/.chart files",
+      title: t("admin.chartEditor.title"),
+      description: t("admin.chartEditor.description"),
       href: "/admin/chart-editor",
       icon: Music2,
     },

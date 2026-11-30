@@ -518,6 +518,10 @@
       "digest": "Digest",
       "failedToLoad": "Falha ao carregar dados de monitoramento",
       "tryAgain": "Tentar novamente"
+    },
+    "chartEditor": {
+      "title": "Editor de Partituras",
+      "description": "Envie, edite e exporte arquivos .mid/.chart"
     }
   },
   "songLyrics": {

@@ -518,6 +518,10 @@
       "digest": "Digest",
       "failedToLoad": "Failed to load monitoring data",
       "tryAgain": "Try again"
+    },
+    "chartEditor": {
+      "title": "Chart Editor",
+      "description": "Upload, edit, and export .mid/.chart files"
     }
   },
   "songLyrics": {
