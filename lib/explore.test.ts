@@ -5,6 +5,7 @@ import {
   decadeRange,
   hueFor,
   isListId,
+  normalizeSearchTerm,
   parseCollection,
   parseDecade,
   pickCovers,
@@ -62,6 +63,7 @@ describe("collectionQuery / collectionKey", () => {
       { kind: "artist", value: "AC/DC" },
       { kind: "decade", value: 1970 },
       { kind: "list", value: "3f1c" },
+      { kind: "search", value: "queen bohemian" },
       { kind: "recent" },
     ] as const;
     for (const c of cases) {
@@ -104,5 +106,24 @@ describe("hueFor", () => {
     expect(hueFor("Rock")).toBe(hueFor("Rock"));
     expect(hueFor("Rock")).toBeGreaterThanOrEqual(0);
     expect(hueFor("Rock")).toBeLessThan(360);
+  });
+});
+
+describe("search collection", () => {
+  it("passes the query to the table as q", () => {
+    expect(params(collectionQuery({ kind: "search", value: "muse" })).get("q")).toBe("muse");
+  });
+});
+
+describe("normalizeSearchTerm", () => {
+  it("trims, collapses spaces and caps the length", () => {
+    expect(normalizeSearchTerm("  the   beatles ")).toBe("the beatles");
+    expect(normalizeSearchTerm("x".repeat(300))?.length).toBe(100);
+  });
+
+  it("returns null when too short", () => {
+    expect(normalizeSearchTerm("a")).toBeNull();
+    expect(normalizeSearchTerm("   ")).toBeNull();
+    expect(normalizeSearchTerm(null)).toBeNull();
   });
 });
