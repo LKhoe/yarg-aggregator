@@ -1,5 +1,6 @@
 "use client";
 
+import { HORIZON_Y_RATIO, STRIKE_Y_RATIO, depthAt, yToTickOffset, type Viewport } from "@/lib/chart/viewport";
 import React, { memo, useEffect, useRef, useCallback, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import type { ChartData, LyricEvent, Note, Phrase, Section, TrackKey } from "@/lib/chart/types";
@@ -16,8 +17,7 @@ export interface TrackLaneProps {
   currentTick: number;
   isPlaying: boolean;
   currentTickRef?: React.MutableRefObject<number>;
-  zoom: number;
-  renderDistance: number;
+  viewport: Viewport;
   snapDivision: number;
   selectedNoteIds: Set<string>;
   onSelectNotes: (ids: string[]) => void;
@@ -29,7 +29,6 @@ export interface TrackLaneProps {
   waveform?: WaveformData;
   vizMode?: "waveform" | "spectrogram" | "none";
   spectrogram?: SpectrogramData;
-  // New phase 1 props
   editMode?: "note" | "phrase" | "eraser";
   phraseType?: Phrase["type"];
   sections?: Section[];
@@ -48,25 +47,9 @@ export interface TrackLaneProps {
 }
 
 // ── Perspective constants ──────────────────────────────────────────
-const HORIZON_Y_RATIO = 0.05;
-const STRIKE_Y_RATIO = 0.78;
-const PERSP_K = 4.0;
 const LANE_W_FRAC = 0.70;
 const NUM_FRETS = 5;
 const DEFAULT_ZOOM = 120;
-
-function visibleTicksFromZoom(
-  zoom: number,
-  resolution: number,
-  renderDistance: number
-): number {
-  return ((resolution * 960) / zoom) * renderDistance;
-}
-
-function depthAt(tickOffset: number, visibleTicks: number): number {
-  const t = Math.max(0, tickOffset) / visibleTicks;
-  return 1 / (1 + PERSP_K * t);
-}
 
 interface LaneGeom {
   y: number;
@@ -87,17 +70,8 @@ function laneAt(depth: number, W: number, H: number, numCols: number): LaneGeom 
   return { y, left: vpX - halfW, right: vpX + halfW, width, colW: width / numCols, cx: vpX };
 }
 
-function yToTickOffset(screenY: number, _W: number, H: number, visibleTicks: number): number {
-  const hy = H * HORIZON_Y_RATIO;
-  const strikeY = H * STRIKE_Y_RATIO;
-  const depth = (screenY - hy) / (strikeY - hy);
-  if (depth <= 0.001) return visibleTicks;
-  if (depth >= 1) return 0;
-  return ((1 / depth - 1) / PERSP_K) * visibleTicks;
-}
-
 function xyToFret(cx: number, cy: number, W: number, H: number, visibleTicks: number, numCols: number): number {
-  const dt = yToTickOffset(cy, W, H, visibleTicks);
+  const dt = yToTickOffset(cy, H, visibleTicks);
   const d = depthAt(dt, visibleTicks);
   const lane = laneAt(d, W, H, numCols);
   const frac = (cx - lane.left) / lane.width;
@@ -234,8 +208,7 @@ export const TrackLane = memo(function TrackLane({
   currentTick,
   isPlaying,
   currentTickRef,
-  zoom,
-  renderDistance,
+  viewport,
   snapDivision,
   selectedNoteIds,
   onSelectNotes,
@@ -306,7 +279,7 @@ export const TrackLane = memo(function TrackLane({
 
   const propsRef = useRef({
     chart, trackKey, currentTick, isPlaying, currentTickRef,
-    zoom, renderDistance, snapDivision,
+    viewport, snapDivision,
     selectedNoteIds, onSelectNotes, onAddNote, onDeleteNotes, onMoveNotes,
     waveform, vizMode, spectrogram, editMode, phraseType, sections,
     onAddPhrase, onDeletePhrase, onResizeNote, lyrics, ghostNotes, densityHeatmap,
@@ -318,7 +291,7 @@ export const TrackLane = memo(function TrackLane({
   });
   propsRef.current = {
     chart, trackKey, currentTick, isPlaying, currentTickRef,
-    zoom, renderDistance, snapDivision,
+    viewport, snapDivision,
     selectedNoteIds, onSelectNotes, onAddNote, onDeleteNotes, onMoveNotes,
     waveform, vizMode, spectrogram, editMode, phraseType, sections,
     onAddPhrase, onDeletePhrase, onResizeNote, lyrics, ghostNotes, densityHeatmap,
@@ -358,7 +331,7 @@ export const TrackLane = memo(function TrackLane({
     if (!ctx) return;
 
     const { chart, trackKey, currentTickRef: ctRef, currentTick: propTick,
-            zoom, renderDistance, selectedNoteIds, waveform, editMode, sections, lyrics,
+            viewport, selectedNoteIds, waveform, editMode, sections, lyrics,
             ghostNotes, densityHeatmap, lassoRect, phraseDraw, hoverCell, leftyFlip,
             numCols: pNumCols, isDrums: pIsDrums } = propsRef.current;
     const currentTick = ctRef?.current ?? propTick;
@@ -366,7 +339,7 @@ export const TrackLane = memo(function TrackLane({
     const numCols = pNumCols;
     const track      = chart.tracks[trackKey];
     const resolution = chart.metadata.resolution || 192;
-    const vt         = visibleTicksFromZoom(zoom, resolution, renderDistance);
+    const vt         = viewport.visibleTicks;
 
     // Lefty-flip helper: mirror the fret index
     const flipFret = (fi: number) => leftyFlip ? (numCols - 1 - fi) : fi;
@@ -384,7 +357,7 @@ export const TrackLane = memo(function TrackLane({
     const darkColors = isDrums ? DRUM_COLORS_DARK : NOTE_COLORS_DARK;
 
     // Zoom-dependent note sizing
-    const zoomScale      = zoom / DEFAULT_ZOOM;
+    const zoomScale      = viewport.zoom / DEFAULT_ZOOM;
     const noteThickTicks = Math.max(4, (resolution / 12) * zoomScale);
     const COL_PAD        = Math.max(0.01, 0.05 - zoomScale * 0.01);
 
@@ -497,7 +470,7 @@ export const TrackLane = memo(function TrackLane({
         px.fill(0, rowStart, rowEnd);
 
         for (let screenY = Math.ceil(hy) + 1; screenY < sy; screenY++) {
-          const dt = yToTickOffset(screenY, W, H, vt);
+          const dt = yToTickOffset(screenY, H, vt);
           if (dt < 0 || dt > vt) continue;
 
           const [r, g, b] = getSpectrogramRgb(spectrogram, currentTick + dt);
@@ -1178,7 +1151,7 @@ export const TrackLane = memo(function TrackLane({
   useEffect(() => {
     renderCanvas();
   }, [
-    chart, trackKey, currentTick, zoom, renderDistance, selectedNoteIds, waveform, vizMode, spectrogram,
+    chart, trackKey, currentTick, viewport, selectedNoteIds, waveform, vizMode, spectrogram,
     editMode, sections, lyrics, isPlaying, imagesReady, lassoRect, phraseDraw, hoverCell, renderCanvas,
     leftyFlip, ghostNotes, densityHeatmap,
   ]);
@@ -1198,14 +1171,14 @@ export const TrackLane = memo(function TrackLane({
   // ── Hit-test ────────────────────────────────────────────────
   const getNoteAt = useCallback(
     (cx: number, cy: number, W: number, H: number): Note | null => {
-      const { chart, trackKey, currentTick, zoom, renderDistance } = propsRef.current;
+      const { chart, trackKey, currentTick, viewport } = propsRef.current;
       const track = chart.tracks[trackKey];
       if (!track) return null;
       // Same column layout as the render (drum mode, lefty-flip)
       const { isDrums, numCols, leftyFlip } = propsRef.current;
       const resolution = chart.metadata.resolution || 192;
-      const vt         = visibleTicksFromZoom(zoom, resolution, renderDistance);
-      const zoomScale  = zoom / DEFAULT_ZOOM;
+      const vt         = viewport.visibleTicks;
+      const zoomScale  = viewport.zoom / DEFAULT_ZOOM;
       const noteThickTicks = Math.max(4, (resolution / 12) * zoomScale);
       const COL_PAD    = Math.max(0.01, 0.05 - zoomScale * 0.01);
 
@@ -1253,13 +1226,12 @@ export const TrackLane = memo(function TrackLane({
   // ── Hit-test sustain end cap for resize ───────────────────────
   const getSustainResizeAt = useCallback(
     (cx: number, cy: number, W: number, H: number): Note | null => {
-      const { chart, trackKey, currentTick, zoom, renderDistance } = propsRef.current;
+      const { chart, trackKey, currentTick, viewport } = propsRef.current;
       const track = chart.tracks[trackKey];
       if (!track) return null;
       // Same column layout as the render (drum mode, lefty-flip)
       const { isDrums, numCols, leftyFlip } = propsRef.current;
-      const resolution = chart.metadata.resolution || 192;
-      const vt         = visibleTicksFromZoom(zoom, resolution, renderDistance);
+      const vt         = viewport.visibleTicks;
       const barFrac    = 0.16;
 
       for (const note of track.notes) {
@@ -1294,14 +1266,14 @@ export const TrackLane = memo(function TrackLane({
   // ── Get notes in lasso rect ────────────────────────────────────
   const getNotesInLassoRect = useCallback(
     (rect: { x1: number; y1: number; x2: number; y2: number }, W: number, H: number): string[] => {
-      const { chart, trackKey, currentTick, zoom, renderDistance } = propsRef.current;
+      const { chart, trackKey, currentTick, viewport } = propsRef.current;
       const track = chart.tracks[trackKey];
       if (!track) return [];
       // Same column layout as the render (drum mode, lefty-flip)
       const { isDrums, numCols, leftyFlip } = propsRef.current;
       const resolution = chart.metadata.resolution || 192;
-      const vt         = visibleTicksFromZoom(zoom, resolution, renderDistance);
-      const zoomScale  = zoom / DEFAULT_ZOOM;
+      const vt         = viewport.visibleTicks;
+      const zoomScale  = viewport.zoom / DEFAULT_ZOOM;
       const noteThickTicks = Math.max(4, (resolution / 12) * zoomScale);
 
       const minX = Math.min(rect.x1, rect.x2);
@@ -1345,11 +1317,11 @@ export const TrackLane = memo(function TrackLane({
   // ── Pointer helpers ────────────────────────────────────────────
   // Snapped tick and display column under a canvas point
   const cellAt = useCallback((cx: number, cy: number, W: number, H: number) => {
-    const { chart, currentTick, zoom, renderDistance, snapDivision, numCols } = propsRef.current;
+    const { chart, currentTick, viewport, snapDivision, numCols } = propsRef.current;
     const resolution = chart.metadata.resolution || 192;
-    const vt         = visibleTicksFromZoom(zoom, resolution, renderDistance);
+    const vt         = viewport.visibleTicks;
     const gridTicks  = snapDivisionToTicks(resolution, snapDivision);
-    const rawDt      = yToTickOffset(cy, W, H, vt);
+    const rawDt      = yToTickOffset(cy, H, vt);
     const tick       = Math.max(0, snapToGrid(currentTick + rawDt, gridTicks));
     const col        = xyToFret(cx, cy, W, H, vt, numCols);
     return { tick, col };
@@ -1390,13 +1362,12 @@ export const TrackLane = memo(function TrackLane({
   // Right-click action: delete the phrase (phrase mode) or the note(s) under the point
   const deleteAt = useCallback((cx: number, cy: number, W: number, H: number) => {
     const { onDeleteNotes, selectedNoteIds, editMode, onDeletePhrase, chart, trackKey,
-            currentTick, zoom, renderDistance, numCols } = propsRef.current;
+            currentTick, viewport, numCols } = propsRef.current;
 
     if (editMode === "phrase") {
       const track = chart.tracks[trackKey];
       if (!track) return;
-      const resolution = chart.metadata.resolution || 192;
-      const vt         = visibleTicksFromZoom(zoom, resolution, renderDistance);
+      const vt         = viewport.visibleTicks;
       for (const phrase of track.phrases) {
         const dtS = phrase.tick - currentTick;
         const dtE = dtS + phrase.length;
