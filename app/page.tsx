@@ -55,7 +55,7 @@ export default function HomePage() {
   const [ghostOrigin, setGhostOrigin] = useState<FlyingGhostOrigin | null>(
     null,
   );
-  const { t, loading } = useTranslations();
+  const { t } = useTranslations();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const asideRef = useRef<HTMLElement>(null);
 
@@ -68,17 +68,6 @@ export default function HomePage() {
     },
     [isDesktop],
   );
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <div className="flex-1 flex items-center justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
 
   return (
     <InstallationProvider>
