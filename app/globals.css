@@ -57,6 +57,7 @@
 }
 
 :root {
+    --page-glow: oklch(0.95 0.03 280);
     --radius: 0.625rem;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
@@ -104,6 +105,7 @@
 }
 
 .dark {
+    --page-glow: oklch(0.18 0.04 280);
     --background: oklch(0.13 0.02 280);
     --foreground: oklch(0.96 0.01 280);
     --card: oklch(0.18 0.025 280);
@@ -762,4 +764,12 @@ h4,
 :root:not(.dark) .gradient-mesh-blob-4 {
     background: radial-gradient(circle, oklch(0.88 0.07 260 / 0.08) 0%, transparent 70%);
     opacity: 0.5;
+}
+.page-glow {
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, var(--page-glow), var(--background));
+}
+
+.scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
 }
