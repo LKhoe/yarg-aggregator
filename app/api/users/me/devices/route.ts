@@ -14,8 +14,8 @@ export const POST = route(
     body: z.object({
       fingerprint: z.string({ error: "Fingerprint is required" }).min(1, "Fingerprint is required"),
       // Over-long or non-string values are trimmed / ignored, not rejected
-      browser: z.unknown().transform((v) => (typeof v === "string" ? v.slice(0, 200) : undefined)),
-      os: z.unknown().transform((v) => (typeof v === "string" ? v.slice(0, 100) : undefined)),
+      browser: z.unknown().optional().transform((v) => (typeof v === "string" ? v.slice(0, 200) : undefined)),
+      os: z.unknown().optional().transform((v) => (typeof v === "string" ? v.slice(0, 100) : undefined)),
     }),
     failure: "Failed to trust device",
   },

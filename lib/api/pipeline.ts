@@ -92,7 +92,7 @@ function searchParamsObject(request: NextRequest): Record<string, string | strin
 
 /** The Next handler, plus the declared policy (read by the policy table test; never by the app). */
 export type RouteHandler = ((request: NextRequest, context?: RouteHandlerContext) => Promise<Response>) & {
-  policy: { label: string; auth: RouteAuth; rateLimit: string | null };
+  policy: { label: string; auth: RouteAuth; rateLimit: string | null; body: Schema | null };
 };
 
 export function createRoute<U extends Principal>(deps: RouteDeps<U>) {
@@ -181,6 +181,6 @@ export function createRoute<U extends Principal>(deps: RouteDeps<U>) {
       }
     };
 
-    return Object.assign(handle, { policy: { label: options.label, auth, rateLimit: policy?.name ?? null } });
+    return Object.assign(handle, { policy: { label: options.label, auth, rateLimit: policy?.name ?? null, body: options.body ?? null } });
   };
 }

@@ -17,8 +17,8 @@ export const POST = route(
     body: z.object({
       source: providerSource,
       // Anything else than the exact values falls back to the default
-      action: z.unknown().transform((a) => (a === "retry_gaps" ? ("retry_gaps" as const) : ("fetch" as const))),
-      mode: z.unknown().transform((m) => (m === "full" ? ("full" as const) : ("incremental" as const))),
+      action: z.unknown().optional().transform((a) => (a === "retry_gaps" ? ("retry_gaps" as const) : ("fetch" as const))),
+      mode: z.unknown().optional().transform((m) => (m === "full" ? ("full" as const) : ("incremental" as const))),
     }),
     failure: "Failed to start provider",
   },
