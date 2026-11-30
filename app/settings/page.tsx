@@ -183,7 +183,7 @@ function SettingsContent() {
                 <AlertDialogCancel>{t("profile.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleDeleteAccount}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  variant="destructive"
                   disabled={isDeleting}
                 >
                   {isDeleting ? t("profile.deleting") : t("profile.confirmDelete")}

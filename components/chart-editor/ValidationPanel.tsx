@@ -20,9 +20,9 @@ const SEVERITY_ICON = {
 } as const;
 
 const SEVERITY_COLOR = {
-  error: "text-red-400",
-  warning: "text-amber-400",
-  info: "text-blue-400",
+  error: "text-red-600 dark:text-red-400",
+  warning: "text-amber-700 dark:text-amber-400",
+  info: "text-blue-600 dark:text-blue-400",
 } as const;
 
 export const ValidationPanel = memo(function ValidationPanel({
@@ -60,19 +60,19 @@ export const ValidationPanel = memo(function ValidationPanel({
       {/* Summary */}
       <div className="flex gap-3 px-3 py-2 border-b text-xs">
         {counts.error > 0 && (
-          <span className="flex items-center gap-1 text-red-400">
+          <span className="flex items-center gap-1 text-red-600 dark:text-red-400">
             <AlertCircle className="h-3 w-3" />
             {counts.error}
           </span>
         )}
         {counts.warning > 0 && (
-          <span className="flex items-center gap-1 text-amber-400">
+          <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
             <AlertTriangle className="h-3 w-3" />
             {counts.warning}
           </span>
         )}
         {counts.info > 0 && (
-          <span className="flex items-center gap-1 text-blue-400">
+          <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
             <Info className="h-3 w-3" />
             {counts.info}
           </span>

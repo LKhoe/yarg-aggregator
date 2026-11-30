@@ -119,7 +119,7 @@ export const AutoReduceDialog = memo(function AutoReduceDialog({
               >
                 <span>{diff}</span>
                 {exists && (
-                  <span className="text-xs text-amber-400">will overwrite</span>
+                  <span className="text-xs text-amber-800 dark:text-amber-400">will overwrite</span>
                 )}
               </button>
             );
@@ -127,7 +127,7 @@ export const AutoReduceDialog = memo(function AutoReduceDialog({
         </div>
 
         {hasOverwrite && (
-          <p className="text-xs text-amber-400">
+          <p className="text-xs text-amber-700 dark:text-amber-400">
             Selected difficulties with existing notes will be replaced. This can be undone.
           </p>
         )}

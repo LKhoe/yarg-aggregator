@@ -2046,7 +2046,7 @@ export function ChartEditor() {
               <span
                 className={cn(
                   "flex items-center gap-1 text-[10px] shrink-0",
-                  isDirty ? "text-amber-400" : "text-muted-foreground"
+                  isDirty ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"
                 )}
                 title={isDirty ? "Changes since the last save (Ctrl+S)" : "No changes since the last save"}
               >
@@ -2424,7 +2424,7 @@ export function ChartEditor() {
                           muted
                             ? "opacity-35 border-border text-muted-foreground"
                             : isActive
-                              ? "border-sky-400/70 text-sky-300 bg-sky-400/10"
+                              ? "border-sky-400/70 text-sky-700 dark:text-sky-300 bg-sky-400/10"
                               : "border-white/20 text-foreground hover:border-white/40"
                         )}
                       >

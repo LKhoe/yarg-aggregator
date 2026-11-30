@@ -211,7 +211,7 @@ function InstallationsContent() {
                             </AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() => handleDelete(inst.id)}
-                              className="bg-destructive hover:bg-destructive/90"
+                              variant="destructive"
                             >
                               {t("admin.installations.deleteInstallation")}
                             </AlertDialogAction>

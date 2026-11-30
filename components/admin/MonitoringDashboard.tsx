@@ -45,13 +45,13 @@ export interface MonitoringData {
 // ─── HTTP method colors ───────────────────────────────────────────────────────
 
 const METHOD_COLORS: Record<string, string> = {
-  GET: "bg-sky-500/10    text-sky-600    dark:text-sky-400    border-sky-500/20",
-  POST: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+  GET: "bg-sky-500/10    text-sky-700    dark:text-sky-400    border-sky-500/20",
+  POST: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
   PUT: "bg-violet-500/10 text-violet-600  dark:text-violet-400  border-violet-500/20",
   PATCH:
-    "bg-amber-400/10  text-amber-600   dark:text-amber-400   border-amber-400/20",
+    "bg-amber-400/10  text-amber-700   dark:text-amber-400   border-amber-400/20",
   DELETE:
-    "bg-red-500/10    text-red-600     dark:text-red-400     border-red-500/20",
+    "bg-red-500/10    text-red-700     dark:text-red-400     border-red-500/20",
 };
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
