@@ -52,6 +52,7 @@ export interface SearchParams {
   charter?: string;
   decade?: number; // First year of a decade: songs from decade..decade+9
   listId?: string; // Songs of a list that is public or owned by the caller
+  origin?: "br"; // Songs of artists marked Brazilian (artist.origin)
 }
 
 export interface PaginatedResponse<T> {

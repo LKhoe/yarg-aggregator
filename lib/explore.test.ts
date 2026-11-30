@@ -38,6 +38,7 @@ describe("parseCollection", () => {
     expect(parseCollection(params("c=artist&v=Queen"), NOW)).toEqual({ kind: "artist", value: "Queen" });
     expect(parseCollection(params("c=decade&v=1980"), NOW)).toEqual({ kind: "decade", value: 1980 });
     expect(parseCollection(params("c=list&v=abc-123"), NOW)).toEqual({ kind: "list", value: "abc-123" });
+    expect(parseCollection(params("c=origin&v=br"), NOW)).toEqual({ kind: "origin", value: "br" });
     expect(parseCollection(params("c=recent"), NOW)).toEqual({ kind: "recent" });
   });
 
@@ -48,6 +49,7 @@ describe("parseCollection", () => {
     expect(parseCollection(params("c=decade&v=1985"), NOW)).toBeNull();
     expect(parseCollection(params("c=list&v=../x"), NOW)).toBeNull();
     expect(parseCollection(params("c=drop&v=x"), NOW)).toBeNull();
+    expect(parseCollection(params("c=origin&v=pt"), NOW)).toBeNull();
   });
 
   it("caps long values", () => {
@@ -64,6 +66,7 @@ describe("collectionQuery / collectionKey", () => {
       { kind: "decade", value: 1970 },
       { kind: "list", value: "3f1c" },
       { kind: "search", value: "queen bohemian" },
+      { kind: "origin", value: "br" },
       { kind: "recent" },
     ] as const;
     for (const c of cases) {

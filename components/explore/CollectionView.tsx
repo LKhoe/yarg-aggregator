@@ -33,7 +33,9 @@ export function CollectionView({ collection, title, covers, onBack, onSongSelect
       ? { decade: collection.value }
       : collection.kind === "list"
         ? { listId: collection.value }
-        : undefined;
+        : collection.kind === "origin"
+          ? { origin: collection.value }
+          : undefined;
 
   return (
     <div className="space-y-4">

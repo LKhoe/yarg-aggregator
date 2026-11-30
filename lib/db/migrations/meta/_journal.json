@@ -92,6 +92,20 @@
       "when": 1796013993158,
       "tag": "0012_sudden_masked_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796035527603,
+      "tag": "0013_far_thundra",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796036125621,
+      "tag": "0014_artist_origin_initial_guesses",
+      "breakpoints": true
     }
   ]
 }

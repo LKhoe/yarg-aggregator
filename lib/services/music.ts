@@ -123,6 +123,7 @@ export class MusicService {
       charter: charterFilter,
       decade,
       listId,
+      origin,
     } = params;
 
     const conditions = [];
@@ -190,6 +191,11 @@ export class MusicService {
 
     if (decade !== undefined) {
       conditions.push(sql`${song.year} BETWEEN ${decade} AND ${decade + 9}`);
+    }
+
+    if (origin) {
+      // Uses the partial index artist_origin_idx; `origin` is a bound parameter.
+      conditions.push(sql`${song.artistId} IN (SELECT a.id FROM artist a WHERE a.origin = ${origin})`);
     }
 
     if (listId) {

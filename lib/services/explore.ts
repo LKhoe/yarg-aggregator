@@ -9,6 +9,7 @@ import {
   type ExploreCover,
   type ExploreData,
   type ExploreDecade,
+  type ExploreOrigin,
   type ArtistHit,
 } from "@/lib/explore";
 import { escapeLikePattern } from "@/lib/validation";
@@ -86,13 +87,52 @@ async function decades(): Promise<ExploreDecade[]> {
   }));
 }
 
+const TOP_BRAZIL_ARTISTS = 12;
+
+/** The Brazilian card (all songs of artists with origin 'br') and its top artists. */
+async function brazil(): Promise<ExploreOrigin | null> {
+  const [totals, artists] = await Promise.all([
+    db.execute<{ count: string | number; covers: (string | null)[] | null }>(sql`
+      WITH br AS (SELECT id FROM artist WHERE origin = 'br')
+      SELECT
+        (SELECT count(*) FROM song WHERE artist_id IN (SELECT id FROM br)) AS count,
+        (SELECT array_agg(album_image_url) FROM (
+          SELECT album_image_url FROM song
+          WHERE artist_id IN (SELECT id FROM br) AND album_image_url IS NOT NULL
+          ORDER BY created_at DESC LIMIT ${COVERS * 3}
+        ) x) AS covers
+    `),
+    db.execute<CoverRow>(sql`
+      SELECT a.name, t.count, c.covers
+      FROM (
+        SELECT s.artist_id, count(*) AS count FROM song s
+        JOIN artist ar ON ar.id = s.artist_id AND ar.origin = 'br'
+        GROUP BY s.artist_id ORDER BY count DESC LIMIT ${TOP_BRAZIL_ARTISTS}
+      ) t
+      JOIN artist a ON a.id = t.artist_id
+      CROSS JOIN LATERAL (
+        SELECT array_agg(album_image_url) AS covers FROM (
+          SELECT album_image_url FROM song
+          WHERE artist_id = t.artist_id AND album_image_url IS NOT NULL
+          ORDER BY created_at DESC LIMIT ${COVERS * 3}
+        ) x
+      ) c
+      ORDER BY t.count DESC, a.name
+    `),
+  ]);
+  const total = Array.from(totals)[0];
+  const count = Number(total?.count ?? 0);
+  if (count === 0) return null;
+  return { count, covers: pickCovers(total.covers, COVERS), artists: Array.from(artists).map(toCover) };
+}
+
 function toCover(r: CoverRow): ExploreCover {
   return { name: r.name, count: Number(r.count), covers: pickCovers(r.covers, COVERS) };
 }
 
 async function compute(): Promise<ExploreData> {
-  const [genres, artists, decadeList] = await Promise.all([topGenres(), topArtists(), decades()]);
-  return { genres, artists, decades: decadeList, generatedAt: new Date().toISOString() };
+  const [genres, artists, decadeList, brazilData] = await Promise.all([topGenres(), topArtists(), decades(), brazil()]);
+  return { genres, artists, decades: decadeList, brazil: brazilData, generatedAt: new Date().toISOString() };
 }
 
 const cache = createExploreCache<ExploreData>({

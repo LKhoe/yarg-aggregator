@@ -564,6 +564,46 @@
       "error": "名前を更新できませんでした。",
       "empty": "確認する提案はありません。",
       "count": "{count} 件の提案"
+    },
+    "decisions": {
+      "title": "判断",
+      "description": "自動ルールで判断できなかった項目を確認します：重複した名前とブラジルのアーティスト。",
+      "tabs": {
+        "names": "重複した名前",
+        "origin": "ブラジルのアーティスト"
+      },
+      "origin": {
+        "description": "ジャンルがブラジルを示す場合、またはタイトルがポルトガル語でジャンルがブラジル系（MPB、セルタネージョ、サンバなど）の場合、アーティストは自動的にブラジルとしてマークされます。それ以外はここに表示されます。判断はそのアーティストの全曲に適用され、取得後も保持されます。",
+        "filter": {
+          "pending": "要確認",
+          "guess": "初期推定",
+          "br": "ブラジル",
+          "search": "検索"
+        },
+        "status": {
+          "br": "ブラジル",
+          "not_br": "ブラジル以外",
+          "pending": "要確認",
+          "none": "手がかりなし"
+        },
+        "source": {
+          "auto": "自動",
+          "admin": "管理者",
+          "guess": "初期推定"
+        },
+        "portugal": "ポルトガルの可能性",
+        "portuguese": "{total} 件中 {count} 件のタイトルがポルトガル語",
+        "genres": "ジャンル: {genres}",
+        "markBr": "ブラジル",
+        "markNotBr": "ブラジル以外",
+        "reset": "自動に戻す",
+        "saved": "保存しました。",
+        "error": "アーティストを更新できませんでした。",
+        "empty": "確認する項目はありません。",
+        "count": "{count} 組のアーティスト",
+        "searchPlaceholder": "アーティストを検索",
+        "searchHint": "2文字以上入力してください。"
+      }
     }
   },
   "songLyrics": {
@@ -839,7 +879,8 @@
       "decade": "年代",
       "list": "プレイリスト",
       "recent": "コレクション",
-      "search": "検索"
+      "search": "検索",
+      "origin": "国"
     },
     "search": {
       "placeholder": "曲やアーティストを検索",
@@ -849,6 +890,10 @@
       "allSongs": "{count} 曲をすべて表示",
       "noResults": "「{term}」の検索結果はありません",
       "noResultsHint": "綴りを確認するか、語数を減らしてください。"
+    },
+    "brazil": {
+      "title": "ブラジル音楽",
+      "shelf": "ブラジルから"
     }
   }
 }

@@ -564,6 +564,46 @@
       "error": "Não foi possível atualizar os nomes.",
       "empty": "Nenhuma sugestão para revisar.",
       "count": "{count} sugestões"
+    },
+    "decisions": {
+      "title": "Decisões",
+      "description": "Revise o que as regras automáticas não conseguiram decidir: nomes duplicados e artistas brasileiros.",
+      "tabs": {
+        "names": "Nomes duplicados",
+        "origin": "Artistas brasileiros"
+      },
+      "origin": {
+        "description": "Artistas são marcados como brasileiros automaticamente quando um gênero cita o Brasil, ou quando os títulos parecem português e um gênero é brasileiro (MPB, Sertanejo, Samba...). O resto aparece aqui. Sua decisão vale para todas as músicas do artista e é mantida entre as buscas.",
+        "filter": {
+          "pending": "Para revisar",
+          "guess": "Palpites iniciais",
+          "br": "Brasileiros",
+          "search": "Buscar"
+        },
+        "status": {
+          "br": "Brasileiro",
+          "not_br": "Não brasileiro",
+          "pending": "Para revisar",
+          "none": "Sem sinal"
+        },
+        "source": {
+          "auto": "Automático",
+          "admin": "Admin",
+          "guess": "Palpite inicial"
+        },
+        "portugal": "Indício de Portugal",
+        "portuguese": "{count} de {total} títulos parecem português",
+        "genres": "Gêneros: {genres}",
+        "markBr": "Brasileiro",
+        "markNotBr": "Não brasileiro",
+        "reset": "Voltar ao automático",
+        "saved": "Salvo.",
+        "error": "Não foi possível atualizar o artista.",
+        "empty": "Nada para revisar.",
+        "count": "{count} artistas",
+        "searchPlaceholder": "Buscar um artista",
+        "searchHint": "Digite pelo menos 2 caracteres."
+      }
     }
   },
   "songLyrics": {
@@ -839,7 +879,8 @@
       "decade": "Década",
       "list": "Playlist",
       "recent": "Coleção",
-      "search": "Busca"
+      "search": "Busca",
+      "origin": "País"
     },
     "search": {
       "placeholder": "Buscar músicas ou artistas",
@@ -849,6 +890,10 @@
       "allSongs": "Ver todas as {count} músicas",
       "noResults": "Nenhum resultado para “{term}”",
       "noResultsHint": "Confira a grafia ou tente menos palavras."
+    },
+    "brazil": {
+      "title": "Música brasileira",
+      "shelf": "Do Brasil"
     }
   }
 }

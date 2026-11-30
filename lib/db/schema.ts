@@ -191,14 +191,34 @@ export const songListItem = pgTable(
 );
 
 // Music tables - Normalized structure
-export const artist = pgTable("artist", {
-  id: text("id")
-    .primaryKey()
-    .$default(() => randomUUID()),
-  name: text("name").notNull().unique(),
-  // nameKey(name) (services/names/name-key.ts): the identity used to find/merge rows. Filled for
-  // existing rows by scripts/dedupe-names.ts on container start; always set by the song pipeline.
-  nameKey: text("name_key").unique(),
+export const artist = pgTable(
+  "artist",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => randomUUID()),
+    name: text("name").notNull().unique(),
+    // nameKey(name) (services/names/name-key.ts): the identity used to find/merge rows. Filled for
+    // existing rows by scripts/dedupe-names.ts on container start; always set by the song pipeline.
+    nameKey: text("name_key").unique(),
+    // Where the artist is from (services/origin): "br" | "not_br" | "pending" (needs an admin) | null
+    // (no signal). Derived: `artist_origin_decision` wins, otherwise the detector. Recomputed on
+    // container start and after each fetch run, so it never needs a migration of its own.
+    origin: text("origin"),
+    // "auto" (detector) | "admin" | "guess" (initial guess, see services/origin/initial-guesses.ts)
+    originSource: text("origin_source"),
+  },
+  (table) => [index("artist_origin_idx").on(table.origin).where(sql`${table.origin} IS NOT NULL`)],
+);
+
+// An admin's (or the initial guess's) origin for an artist, by name_key: survives merges, the
+// deletion of artists left without songs and their re-creation by a later fetch.
+export const artistOriginDecision = pgTable("artist_origin_decision", {
+  nameKey: text("name_key").primaryKey(),
+  origin: text("origin").notNull(), // "br" | "not_br"
+  source: text("source").notNull(), // "admin" | "guess"
+  decidedBy: text("decided_by"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 export const album = pgTable("album", {

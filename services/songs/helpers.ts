@@ -447,7 +447,7 @@ export async function updateExistingSongs(
     // Apply song update if needed
     if (shouldUpdateSong && Object.keys(updateData).length > 0) {
       transactionOps.push(
-        db.update(song).set(updateData).where(eq(song.id, existing.id)),
+        db.update(song).set({ ...updateData, updatedAt: new Date() }).where(eq(song.id, existing.id)),
       );
     }
 

@@ -564,6 +564,46 @@
       "error": "Impossible de mettre à jour les noms.",
       "empty": "Aucune suggestion à vérifier.",
       "count": "{count} suggestions"
+    },
+    "decisions": {
+      "title": "Décisions",
+      "description": "Vérifiez ce que les règles automatiques n'ont pas pu décider : noms en double et artistes brésiliens.",
+      "tabs": {
+        "names": "Noms en double",
+        "origin": "Artistes brésiliens"
+      },
+      "origin": {
+        "description": "Les artistes sont marqués brésiliens automatiquement quand un genre nomme le Brésil, ou quand leurs titres semblent en portugais et qu'un genre est brésilien (MPB, Sertanejo, Samba...). Le reste arrive ici. Votre décision s'applique à toutes les chansons de l'artiste et est conservée entre les récupérations.",
+        "filter": {
+          "pending": "À vérifier",
+          "guess": "Suppositions initiales",
+          "br": "Brésiliens",
+          "search": "Rechercher"
+        },
+        "status": {
+          "br": "Brésilien",
+          "not_br": "Pas brésilien",
+          "pending": "À vérifier",
+          "none": "Aucun signal"
+        },
+        "source": {
+          "auto": "Automatique",
+          "admin": "Admin",
+          "guess": "Supposition initiale"
+        },
+        "portugal": "Indice Portugal",
+        "portuguese": "{count} titres sur {total} semblent en portugais",
+        "genres": "Genres : {genres}",
+        "markBr": "Brésilien",
+        "markNotBr": "Pas brésilien",
+        "reset": "Revenir à l'automatique",
+        "saved": "Enregistré.",
+        "error": "Impossible de mettre à jour l'artiste.",
+        "empty": "Rien à vérifier.",
+        "count": "{count} artistes",
+        "searchPlaceholder": "Rechercher un artiste",
+        "searchHint": "Tapez au moins 2 caractères."
+      }
     }
   },
   "songLyrics": {
@@ -839,7 +879,8 @@
       "decade": "Décennie",
       "list": "Playlist",
       "recent": "Collection",
-      "search": "Recherche"
+      "search": "Recherche",
+      "origin": "Pays"
     },
     "search": {
       "placeholder": "Rechercher des titres ou des artistes",
@@ -849,6 +890,10 @@
       "allSongs": "Voir les {count} titres",
       "noResults": "Aucun résultat pour « {term} »",
       "noResultsHint": "Vérifiez l'orthographe ou essayez moins de mots."
+    },
+    "brazil": {
+      "title": "Musique brésilienne",
+      "shelf": "Du Brésil"
     }
   }
 }

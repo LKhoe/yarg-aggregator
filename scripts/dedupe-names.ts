@@ -1,6 +1,7 @@
 // Merges equivalent artists, albums and genres (nameKey levels 1–4 + lossy names with one match),
 // fills name_key, re-keys songs with the current songKey (merging songs that then share a key), and
-// deletes rows left without songs. Idempotent: a second run changes nothing.
+// deletes rows left without songs, then recomputes each artist's origin (services/origin).
+// Idempotent: a second run changes nothing.
 //
 // Runs on every container start (docker-entrypoint.sh, bundled to scripts/dedupe-names.mjs) after the
 // migrations. One transaction: all or nothing.
@@ -16,6 +17,7 @@ import pg from "pg";
 import Redis from "ioredis";
 import { changed, dedupeTable, deleteOrphans, NAME_TABLES, type TableReport } from "../services/names/merge-apply";
 import { applyRekey, type RekeyReport } from "../services/songs/rekey";
+import { refreshOrigins, type OriginReport } from "../services/origin/apply";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -55,12 +57,14 @@ async function main() {
 
   const reports: TableReport[] = [];
   let rekey: RekeyReport;
+  let origins: OriginReport;
   try {
     await client.query("BEGIN");
     for (const { table } of NAME_TABLES) reports.push(await dedupeTable(client, table));
     rekey = await applyRekey(client);
     // Song merges can leave an artist/album/genre without songs.
     for (const r of reports) r.orphansDeleted += await deleteOrphans(client, r.table);
+    origins = await refreshOrigins(client);
     await client.query(dryRun ? "ROLLBACK" : "COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -79,12 +83,13 @@ async function main() {
   }
   console.log(`  song: ${rekey.songs} rows, ${rekey.keysChanged} keys changed, ${rekey.merged} merged`);
   for (const m of rekey.plan.merges.slice(0, dryRun ? 15 : 3)) console.log(`    → ${m.titles.join(" | ")}`);
+  console.log(`  origin: ${origins.artists} artists, ${origins.changed} changed, ${origins.br} Brazilian, ${origins.pending} to review`);
   if (reportPath) {
-    fs.writeFileSync(reportPath, JSON.stringify({ dryRun, at: new Date().toISOString(), reports, rekey }, null, 2));
+    fs.writeFileSync(reportPath, JSON.stringify({ dryRun, at: new Date().toISOString(), reports, rekey, origins }, null, 2));
     console.log(`  report: ${reportPath}`);
   }
 
-  if (!dryRun && (reports.some(changed) || rekey.merged > 0 || rekey.keysChanged > 0)) await invalidateExploreCache();
+  if (!dryRun && (reports.some(changed) || rekey.merged > 0 || rekey.keysChanged > 0 || origins.changed > 0)) await invalidateExploreCache();
 }
 
 main().catch((error) => {
