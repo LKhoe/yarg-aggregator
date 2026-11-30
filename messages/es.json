@@ -539,6 +539,10 @@
     "chartEditor": {
       "title": "Editor de Charts",
       "description": "Sube, edita y exporta archivos .mid/.chart"
+    },
+    "explore": {
+      "title": "Explorar (vista previa)",
+      "description": "Página de inicio estilo Spotify con playlists y estantes por género, artista y década."
     }
   },
   "songLyrics": {
@@ -778,5 +782,42 @@
     "unmute": "Activar sonido",
     "clearSelection": "Borrar selección",
     "openOptions": "Abrir opciones"
+  },
+  "explore": {
+    "title": "Explorar",
+    "library": "Tu biblioteca",
+    "expandLibrary": "Expandir biblioteca",
+    "collapseLibrary": "Contraer biblioteca",
+    "favorites": "Canciones que te gustan",
+    "signInTitle": "Crea tus playlists",
+    "signInText": "Inicia sesión para ver tus listas aquí.",
+    "signIn": "Iniciar sesión",
+    "songCount": "{count} canciones",
+    "filterShelves": "Filtrar estantes",
+    "recent": "Añadidas recientemente",
+    "byGenre": "Por género",
+    "byArtist": "Artistas destacados",
+    "byDecade": "Por década",
+    "decade": "Años {decade}",
+    "showAll": "Mostrar todo",
+    "scrollLeft": "Desplazar a la izquierda",
+    "scrollRight": "Desplazar a la derecha",
+    "back": "Volver",
+    "pickSong": "Elige una canción para ver sus detalles aquí.",
+    "loadError": "No se pudieron cargar los estantes.",
+    "retry": "Reintentar",
+    "chips": {
+      "all": "Todo",
+      "genres": "Géneros",
+      "artists": "Artistas",
+      "decades": "Décadas"
+    },
+    "kind": {
+      "genre": "Género",
+      "artist": "Artista",
+      "decade": "Década",
+      "list": "Playlist",
+      "recent": "Colección"
+    }
   }
 }

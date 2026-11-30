@@ -18,6 +18,8 @@ import { downloadUrl, providerFetchRun, type ProviderFetchRun } from "@/lib/db/s
 import { countDistinct, eq } from "drizzle-orm";
 import { ProviderService } from "@/lib/services/provider";
 import { processSongs } from "@/services/songs";
+import { ExploreService } from "@/lib/services/explore";
+import { songsChanged } from "@/lib/explore-cache";
 import type {
   FetchGap,
   FetchLogCode,
@@ -474,6 +476,10 @@ export class ProviderFetchRunner {
     console.log(
       `[fetch ${this.source}] ${this.status}: ${this.row.songsFetched} songs, +${this.row.added} ~${this.row.updated} =${this.row.ignored}, ${this.row.parseIssues} unparseable, ${this.gaps.length} gap(s)`,
     );
+
+    // The /explore shelves only change with the catalog: refresh them once per run, at the
+    // end (also after a cancel or failure, since every page saved so far is already in).
+    if (songsChanged(this.row)) await ExploreService.invalidate({ warm: true });
   }
 
   /**

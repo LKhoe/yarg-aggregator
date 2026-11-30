@@ -4,6 +4,7 @@ import { lenientInt } from "@/lib/api/schemas";
 import { MusicService } from "@/lib/services/music";
 import { RATE_LIMIT_POLICIES } from "@/lib/services/rate-limit";
 import { isProviderSource, type SearchParams } from "@/types";
+import { isListId, parseDecade } from "@/lib/explore";
 
 const MAX_QUERY_LENGTH = 100;
 const MAX_BATCH_IDS = 100;
@@ -64,6 +65,8 @@ const searchQuery = z.object({
   artist: z.string().optional(),
   album: z.string().optional(),
   charter: z.string().optional(),
+  decade: z.string().optional().transform((v) => parseDecade(v) ?? undefined),
+  list: z.string().optional().transform((v) => (isListId(v) ? v : undefined)),
 });
 
 export const GET = route(
@@ -92,6 +95,8 @@ export const GET = route(
       artist: q.artist || undefined,
       album: q.album || undefined,
       charter: q.charter || undefined,
+      decade: q.decade,
+      listId: q.list,
     };
 
     return MusicService.search(params, user?.id);

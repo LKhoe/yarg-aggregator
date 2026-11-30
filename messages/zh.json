@@ -539,6 +539,10 @@
     "chartEditor": {
       "title": "谱面编辑器",
       "description": "上传、编辑和导出 .mid/.chart 文件"
+    },
+    "explore": {
+      "title": "探索（预览）",
+      "description": "Spotify 风格的首页，包含歌单以及按流派、艺人和年代的分区。"
     }
   },
   "songLyrics": {
@@ -778,5 +782,42 @@
     "unmute": "取消静音",
     "clearSelection": "清除选择",
     "openOptions": "打开选项"
+  },
+  "explore": {
+    "title": "探索",
+    "library": "你的音乐库",
+    "expandLibrary": "展开音乐库",
+    "collapseLibrary": "收起音乐库",
+    "favorites": "喜欢的歌曲",
+    "signInTitle": "创建你的歌单",
+    "signInText": "登录后可在此查看你的列表。",
+    "signIn": "登录",
+    "songCount": "{count} 首歌曲",
+    "filterShelves": "筛选分区",
+    "recent": "最近添加",
+    "byGenre": "按流派",
+    "byArtist": "热门艺人",
+    "byDecade": "按年代",
+    "decade": "{decade} 年代",
+    "showAll": "显示全部",
+    "scrollLeft": "向左滚动",
+    "scrollRight": "向右滚动",
+    "back": "返回",
+    "pickSong": "选择一首歌曲以在此查看详情。",
+    "loadError": "无法加载分区。",
+    "retry": "重试",
+    "chips": {
+      "all": "全部",
+      "genres": "流派",
+      "artists": "艺人",
+      "decades": "年代"
+    },
+    "kind": {
+      "genre": "流派",
+      "artist": "艺人",
+      "decade": "年代",
+      "list": "歌单",
+      "recent": "合集"
+    }
   }
 }

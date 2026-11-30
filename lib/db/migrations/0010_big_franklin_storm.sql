@@ -1,0 +1,1 @@
+CREATE INDEX "song_year_idx" ON "song" USING btree ("year") WHERE "song"."year" IS NOT NULL;

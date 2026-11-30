@@ -50,6 +50,8 @@ export interface SearchParams {
   artist?: string;
   album?: string;
   charter?: string;
+  decade?: number; // First year of a decade: songs from decade..decade+9
+  listId?: string; // Songs of a list that is public or owned by the caller
 }
 
 export interface PaginatedResponse<T> {

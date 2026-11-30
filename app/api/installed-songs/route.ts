@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ExploreService } from "@/lib/services/explore";
+import { songsChanged } from "@/lib/explore-cache";
 import { route } from "@/lib/api/route";
 import { RATE_LIMIT_POLICIES } from "@/lib/services/rate-limit";
 import {
@@ -55,6 +57,7 @@ export const POST = route(
   },
   async ({ body }): Promise<ImportInstalledSongsResponse> => {
     const stats = await processSerializedInstalledSongs(body.installation, body.songs);
+    if (songsChanged(stats)) await ExploreService.invalidate();
     return { success: true, stats };
   },
 );

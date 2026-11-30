@@ -539,6 +539,10 @@
     "chartEditor": {
       "title": "Éditeur de charts",
       "description": "Importez, modifiez et exportez des fichiers .mid/.chart"
+    },
+    "explore": {
+      "title": "Explorer (aperçu)",
+      "description": "Page d'accueil façon Spotify avec playlists et rayons par genre, artiste et décennie."
     }
   },
   "songLyrics": {
@@ -778,5 +782,42 @@
     "unmute": "Réactiver le son",
     "clearSelection": "Effacer la sélection",
     "openOptions": "Ouvrir les options"
+  },
+  "explore": {
+    "title": "Explorer",
+    "library": "Votre bibliothèque",
+    "expandLibrary": "Agrandir la bibliothèque",
+    "collapseLibrary": "Réduire la bibliothèque",
+    "favorites": "Titres likés",
+    "signInTitle": "Créez vos playlists",
+    "signInText": "Connectez-vous pour voir vos listes ici.",
+    "signIn": "Se connecter",
+    "songCount": "{count} titres",
+    "filterShelves": "Filtrer les rayons",
+    "recent": "Ajoutés récemment",
+    "byGenre": "Par genre",
+    "byArtist": "Artistes à la une",
+    "byDecade": "Par décennie",
+    "decade": "Les années {decade}",
+    "showAll": "Tout afficher",
+    "scrollLeft": "Défiler à gauche",
+    "scrollRight": "Défiler à droite",
+    "back": "Retour",
+    "pickSong": "Choisissez un titre pour voir ses détails ici.",
+    "loadError": "Impossible de charger les rayons.",
+    "retry": "Réessayer",
+    "chips": {
+      "all": "Tout",
+      "genres": "Genres",
+      "artists": "Artistes",
+      "decades": "Décennies"
+    },
+    "kind": {
+      "genre": "Genre",
+      "artist": "Artiste",
+      "decade": "Décennie",
+      "list": "Playlist",
+      "recent": "Collection"
+    }
   }
 }
