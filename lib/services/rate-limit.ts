@@ -145,17 +145,3 @@ export function tooManyRequests(retryAfter: number, message = "Too many requests
     { status: 429, headers: retryAfter ? { "Retry-After": String(retryAfter) } : undefined },
   );
 }
-
-// --- Deprecated wrappers: kept for `app/api/admin/agent` and `app/api/import/url` until they move onto the route pipeline. ---
-
-type LegacyResult = { blocked: boolean; retryAfter?: number };
-
-async function legacy(policy: RateLimitPolicy, subject: string): Promise<LegacyResult> {
-  const r = await rateLimit(policy, subject);
-  return r.ok ? { blocked: false } : { blocked: true, retryAfter: r.retryAfter };
-}
-
-/** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.agent, userId)`. */
-export const agentRateLimit = (userId: string) => legacy(RATE_LIMIT_POLICIES.agent, userId);
-/** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.importUrl, userId)`. */
-export const importUrlRateLimit = (userId: string) => legacy(RATE_LIMIT_POLICIES.importUrl, userId);
