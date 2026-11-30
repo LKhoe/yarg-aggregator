@@ -9,6 +9,7 @@ import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistr
 import { Metrics } from "@/app/components/Metrics";
 import { getMessages, getLocale } from "next-intl/server";
 import { cache } from "react";
+import { getMetadataBase } from "@/lib/public-metadata";
 import "./globals.css";
 
 // Cache the getMessages function for per-request deduplication
@@ -27,6 +28,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Resolves relative og:image / canonical URLs; same env var the auth client uses.
+  metadataBase: getMetadataBase(),
   title: "YARG Aggregator - Music Chart Library",
   description:
     "Browse, search, and download music charts from multiple sources for YARG (Yet Another Rhythm Game). Create collections and share with other players.",

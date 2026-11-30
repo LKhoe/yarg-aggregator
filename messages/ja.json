@@ -343,7 +343,14 @@
     "memberSince": "登録日",
     "publicLists": "公開リスト",
     "noPublicLists": "このユーザーには公開リストがありません。",
-    "backToProfile": "プロフィールに戻る"
+    "backToProfile": "プロフィールに戻る",
+    "revokeDevice": "デバイスを取り消す",
+    "revokeDeviceTitle": "このデバイスを取り消しますか?",
+    "revokeDeviceDescription": "{device} は信頼済みデバイスではなくなり、次回のサインイン時に再度確認が必要になる場合があります。この操作は元に戻せません。",
+    "metaNotFoundTitle": "ページが見つかりません",
+    "metaNotFoundDescription": "このページは存在しないか、公開されていません。",
+    "metaProfileTitle": "YARG Aggregator の {name}",
+    "metaProfileDescription": "YARG Aggregator 上の {name} の公開曲リスト({count, plural, other {#件}})。"
   },
   "songActions": {
     "addedToFavorites": "お気に入りに追加",
@@ -407,7 +414,10 @@
     "noDownloadLink": "ダウンロードリンクなし",
     "installed": "インストール済み",
     "downloadUninstalled": "未インストールのみダウンロード",
-    "selectInstallation": "インストールを確認..."
+    "selectInstallation": "インストールを確認...",
+    "undo": "元に戻す",
+    "metaListTitle": "{name} の {list}",
+    "metaListDescription": "{name} の公開 YARG 曲リスト({count, plural, other {#曲}})。"
   },
   "installationSelector": {
     "selectPlaceholder": "インストールを選択...",
