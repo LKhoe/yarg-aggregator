@@ -1,5 +1,6 @@
 "use client";
 
+import { tickToX as flatTickToX, type Viewport } from "@/lib/chart/viewport";
 import React, { memo, useEffect, useRef, useCallback } from "react";
 import { v4 as uuidv4 } from "uuid";
 import type { ChartData, LyricEvent, Note, TrackKey } from "@/lib/chart/types";
@@ -46,8 +47,7 @@ export interface VocalsLaneProps {
   currentTick: number;
   isPlaying: boolean;
   currentTickRef?: React.MutableRefObject<number>;
-  zoom: number;
-  renderDistance: number;
+  viewport: Viewport;
   snapDivision: number;
   selectedNoteIds: Set<string>;
   onSelectNotes: (ids: string[]) => void;
@@ -66,9 +66,6 @@ export interface VocalsLaneProps {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────
-function visibleTicks(zoom: number, resolution: number, renderDistance: number): number {
-  return ((resolution * 960) / zoom) * renderDistance;
-}
 
 function calcRowH(canvasH: number): number {
   const available = canvasH - LYRICS_H - PAD - PERC_DIVIDER_H;
@@ -135,8 +132,7 @@ export const VocalsLane = memo(function VocalsLane({
   currentTick,
   isPlaying,
   currentTickRef,
-  zoom,
-  renderDistance,
+  viewport,
   snapDivision,
   selectedNoteIds,
   onSelectNotes,
@@ -168,13 +164,13 @@ export const VocalsLane = memo(function VocalsLane({
 
   const propsRef = useRef({
     chart, trackKey, currentTick, isPlaying, currentTickRef,
-    zoom, renderDistance, snapDivision,
+    viewport, snapDivision,
     selectedNoteIds, onSelectNotes, onAddNote, onDeleteNotes, onMoveNotes,
     onResizeNote, onSeekToTick, lyrics, sections, waveform, vizMode, spectrogram, ghostNotes,
   });
   propsRef.current = {
     chart, trackKey, currentTick, isPlaying, currentTickRef,
-    zoom, renderDistance, snapDivision,
+    viewport, snapDivision,
     selectedNoteIds, onSelectNotes, onAddNote, onDeleteNotes, onMoveNotes,
     onResizeNote, onSeekToTick, lyrics, sections, waveform, vizMode, spectrogram, ghostNotes,
   };
@@ -203,14 +199,14 @@ export const VocalsLane = memo(function VocalsLane({
 
     const {
       chart, trackKey, currentTickRef: ctRef, currentTick: propTick,
-      zoom, renderDistance,
+      viewport,
       selectedNoteIds, lyrics, sections, waveform, vizMode, spectrogram, ghostNotes,
     } = propsRef.current;
     const currentTick = ctRef?.current ?? propTick;
 
     const track      = chart.tracks[trackKey];
     const resolution = chart.metadata.resolution || 192;
-    const vt         = visibleTicks(zoom, resolution, renderDistance);
+    const vt         = viewport.visibleTicks;
     const W          = canvas.width;
     const H          = canvas.height;
     const rH         = calcRowH(H);
@@ -220,7 +216,7 @@ export const VocalsLane = memo(function VocalsLane({
 
     // Notes are drawn starting from noteAreaLeft; tickToX accounts for that
     function tickToX(tick: number): number {
-      return noteAreaLeft + playheadX + (tick - currentTick) * pxPerTick;
+      return noteAreaLeft + playheadX + flatTickToX(tick, currentTick, vt, W - PIANO_LABEL_W);
     }
 
     const pH = pitchAreaH(rH);
@@ -511,7 +507,7 @@ export const VocalsLane = memo(function VocalsLane({
   useEffect(() => {
     renderCanvas();
   }, [
-    chart, trackKey, currentTick, zoom, renderDistance,
+    chart, trackKey, currentTick, viewport,
     selectedNoteIds, lyrics, sections, isPlaying,
     waveform, vizMode, spectrogram, renderCanvas,
   ]);
@@ -533,11 +529,7 @@ export const VocalsLane = memo(function VocalsLane({
     const W          = canvas.width;
     const H          = canvas.height;
     const resolution = propsRef.current.chart.metadata.resolution || 192;
-    const vt         = visibleTicks(
-      propsRef.current.zoom,
-      resolution,
-      propsRef.current.renderDistance,
-    );
+    const vt         = propsRef.current.viewport.visibleTicks;
     const rH        = calcRowH(H);
     const pxPerTick = (W - PIANO_LABEL_W) / vt;
     const playheadX = W * PLAYHEAD_X_RATIO;

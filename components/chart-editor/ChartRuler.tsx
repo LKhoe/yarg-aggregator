@@ -3,6 +3,7 @@
 import React, { memo, useRef, useEffect, useState, useCallback } from "react";
 import { v4 as uuidv4 } from "uuid";
 import type { Section } from "@/lib/chart/types";
+import { tickToX, xToTick, type Viewport } from "@/lib/chart/viewport";
 import { formatPosition, snapDivisionToTicks, snapToGrid, type TempoPoint } from "@/lib/chart/tempo-utils";
 
 export interface ChartRulerProps {
@@ -10,9 +11,7 @@ export interface ChartRulerProps {
   timeSignatures: { tick: number; numerator: number; denominator: number }[];
   sections: Section[];
   currentTick: number;
-  zoom: number;
-  resolution: number;
-  renderDistance: number;
+  viewport: Viewport;
   onAddBpm: (tick: number, bpm: number) => void;
   onDeleteBpm: (tick: number) => void;
   onAddTimeSignature: (tick: number, numerator: number, denominator: number) => void;
@@ -55,22 +54,12 @@ const DENOMINATORS = [1, 2, 4, 8, 16, 32];
 const MAX_SECTION_NAME = 100;
 const KIND_LABEL: Record<MarkerKind, string> = { bpm: "BPM", ts: "time signature", section: "section" };
 
-function tickToX(tick: number, currentTick: number, visibleTicks: number, W: number): number {
-  return ((tick - currentTick) / visibleTicks) * W;
-}
-
-function xToTick(x: number, currentTick: number, visibleTicks: number, W: number): number {
-  return currentTick + (x / W) * visibleTicks;
-}
-
 export const ChartRuler = memo(function ChartRuler({
   bpmEvents,
   timeSignatures,
   sections,
   currentTick,
-  zoom,
-  resolution,
-  renderDistance,
+  viewport,
   onAddBpm,
   onDeleteBpm,
   onAddTimeSignature,
@@ -99,12 +88,11 @@ export const ChartRuler = memo(function ChartRuler({
   const dragRef = useRef<{ marker: Marker; startX: number; moved: boolean; tick: number } | null>(null);
   const [dragPreview, setDragPreview] = useState<{ kind: MarkerKind; tick: number } | null>(null);
 
-  // Compute visible ticks (same formula as TrackLane) — used by interaction callbacks
-  const visibleTicks = ((resolution * 960) / zoom) * renderDistance;
+  const { resolution, visibleTicks } = viewport;
 
   // Stable ref so renderCanvas can always read current props
-  const propsRef = useRef({ bpmEvents, timeSignatures, sections, currentTick, currentTickRef, zoom, resolution, renderDistance, dragPreview });
-  propsRef.current = { bpmEvents, timeSignatures, sections, currentTick, currentTickRef, zoom, resolution, renderDistance, dragPreview };
+  const propsRef = useRef({ bpmEvents, timeSignatures, sections, currentTick, currentTickRef, viewport, dragPreview });
+  propsRef.current = { bpmEvents, timeSignatures, sections, currentTick, currentTickRef, viewport, dragPreview };
 
   // Render canvas
   const renderCanvas = useCallback(() => {
@@ -113,9 +101,9 @@ export const ChartRuler = memo(function ChartRuler({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const { bpmEvents, timeSignatures, sections, currentTickRef: ctRef, currentTick: propTick, zoom, resolution, renderDistance, dragPreview } = propsRef.current;
+    const { bpmEvents, timeSignatures, sections, currentTickRef: ctRef, currentTick: propTick, viewport, dragPreview } = propsRef.current;
     const currentTick = ctRef?.current ?? propTick;
-    const visibleTicks = ((resolution * 960) / zoom) * renderDistance;
+    const { resolution, visibleTicks } = viewport;
 
     const W = canvas.width;
     const H = canvas.height;
@@ -243,7 +231,7 @@ export const ChartRuler = memo(function ChartRuler({
   // Static re-render: fires on prop changes, including seeks while paused
   useEffect(() => {
     renderCanvas();
-  }, [bpmEvents, timeSignatures, sections, currentTick, zoom, resolution, renderDistance, dragPreview, renderCanvas]);
+  }, [bpmEvents, timeSignatures, sections, currentTick, viewport, dragPreview, renderCanvas]);
 
   // Playback RAF: smooth 60fps updates driven by currentTickRef
   useEffect(() => {
