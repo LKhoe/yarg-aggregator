@@ -13,13 +13,30 @@ export interface ProviderPage {
   rawCount: number;
 }
 
+export interface PageRequest {
+  url: string;
+  init: RequestInit;
+  /** Adapter-specific details parsePage needs to check and read the response */
+  meta?: Record<string, unknown>;
+}
+
+export interface PageContext {
+  /** Latest `total` this source reported (as returned by parsePage), when known */
+  knownTotal: number | null;
+}
+
 export interface ProviderAdapter {
   source: ProviderSource;
   label: string;
   pageSize: number;
-  buildRequest(page: number): { url: string; init: RequestInit };
-  /** Throws InvalidResponseError when the body is not a normal listing */
-  parsePage(json: unknown): ProviderPage;
+  /** `page` is 1-based in the adapter's newest-first listing */
+  buildRequest(page: number, context: PageContext): PageRequest;
+  /**
+   * Throws InvalidResponseError when the body is not a normal listing, or a
+   * permanent ProviderFetchError when the source served something other than
+   * the requested page (retrying would get the same wrong page)
+   */
+  parsePage(json: unknown, request: PageRequest): ProviderPage;
 }
 
 /** Parse each entry on its own so one bad entry never sinks the whole page */

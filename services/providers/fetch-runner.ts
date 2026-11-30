@@ -142,6 +142,8 @@ export class ProviderFetchRunner {
     truncated: false,
   };
   private songCount: number | undefined;
+  /** Latest listing size the source reported; adapters may need it to map deep pages */
+  private knownTotal: number | null = null;
   private lastLockRefresh = 0;
   private lastCancelCheck = 0;
 
@@ -426,7 +428,10 @@ export class ProviderFetchRunner {
         this.row.oldestSeenAt = oldest;
       }
       if (oldest) lastTs = oldest;
-      if (total !== null) this.row.totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (total !== null) {
+        this.knownTotal = total;
+        this.row.totalPages = Math.max(1, Math.ceil(total / pageSize));
+      }
 
       this.markPage(page, seg.markAs);
       this.addLog("info", "page_ok", {
@@ -491,13 +496,14 @@ export class ProviderFetchRunner {
   }
 
   private async fetchPage(page: number): Promise<PageOutcome> {
-    const { url, init } = this.adapter.buildRequest(page);
+    const request = this.adapter.buildRequest(page, { knownTotal: this.knownTotal });
+    const { url, init } = request;
     let waits = 0;
     try {
       const result = await requestJson(
         url,
         init,
-        (json) => this.adapter.parsePage(json),
+        (json) => this.adapter.parsePage(json, request),
         this.pacer,
         {
           onWait: async (info) => {
@@ -608,6 +614,8 @@ export class ProviderFetchRunner {
     this.gaps = (row.gaps ?? []).map((gap) => ({ ...gap, pending: false }));
     this.issues = row.issues ?? [];
     this.pageMap = row.pageMap.split("") as FetchPageState[];
+    // A resumed run starts deep in the listing: reuse the size it saw last time
+    this.knownTotal = row.totalPages ? row.totalPages * this.adapter.pageSize : null;
     this.status = row.status;
     this.phase = row.status === "queued" ? "queued" : "fetching";
   }
