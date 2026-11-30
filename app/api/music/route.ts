@@ -67,6 +67,7 @@ const searchQuery = z.object({
   charter: z.string().optional(),
   decade: z.string().optional().transform((v) => parseDecade(v) ?? undefined),
   list: z.string().optional().transform((v) => (isListId(v) ? v : undefined)),
+  origin: z.string().optional().transform((v) => (v === "br" ? v : undefined)),
 });
 
 export const GET = route(
@@ -97,6 +98,7 @@ export const GET = route(
       charter: q.charter || undefined,
       decade: q.decade,
       listId: q.list,
+      origin: q.origin,
     };
 
     return MusicService.search(params, user?.id);

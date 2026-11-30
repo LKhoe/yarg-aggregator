@@ -564,6 +564,46 @@
       "error": "Could not update names.",
       "empty": "No suggestions to review.",
       "count": "{count} suggestions"
+    },
+    "decisions": {
+      "title": "Decisions",
+      "description": "Review what the automatic rules could not decide: duplicate names and Brazilian artists.",
+      "tabs": {
+        "names": "Duplicate names",
+        "origin": "Brazilian artists"
+      },
+      "origin": {
+        "description": "Artists are marked Brazilian automatically when a genre names Brazil, or their titles read as Portuguese and a genre is Brazilian (MPB, Sertanejo, Samba...). The rest lands here. Your decision applies to every song of the artist and is kept across fetches.",
+        "filter": {
+          "pending": "To review",
+          "guess": "Initial guesses",
+          "br": "Brazilian",
+          "search": "Search"
+        },
+        "status": {
+          "br": "Brazilian",
+          "not_br": "Not Brazilian",
+          "pending": "To review",
+          "none": "No signal"
+        },
+        "source": {
+          "auto": "Automatic",
+          "admin": "Admin",
+          "guess": "Initial guess"
+        },
+        "portugal": "Portugal hint",
+        "portuguese": "{count} of {total} titles read as Portuguese",
+        "genres": "Genres: {genres}",
+        "markBr": "Brazilian",
+        "markNotBr": "Not Brazilian",
+        "reset": "Back to automatic",
+        "saved": "Saved.",
+        "error": "Could not update the artist.",
+        "empty": "Nothing to review.",
+        "count": "{count} artists",
+        "searchPlaceholder": "Search an artist",
+        "searchHint": "Type at least 2 characters."
+      }
     }
   },
   "songLyrics": {
@@ -839,7 +879,8 @@
       "decade": "Decade",
       "list": "Playlist",
       "recent": "Collection",
-      "search": "Search"
+      "search": "Search",
+      "origin": "Country"
     },
     "search": {
       "placeholder": "Search songs or artists",
@@ -849,6 +890,10 @@
       "allSongs": "See all {count} songs",
       "noResults": "No results for “{term}”",
       "noResultsHint": "Check the spelling or try fewer words."
+    },
+    "brazil": {
+      "title": "Brazilian music",
+      "shelf": "From Brazil"
     }
   }
 }

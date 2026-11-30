@@ -52,6 +52,16 @@ export function ExploreHome({ data, loading, error, onRetry, recent, lists, onOp
       art: <CoverArt name="recent" covers={recent.map((s) => s.coverUrl).filter(Boolean).slice(0, 4)} sizes="64px" className="rounded-none shadow-none" />,
       collection: { kind: "recent" as const },
     },
+    ...(data?.brazil
+      ? [
+          {
+            key: "origin:br",
+            title: t("explore.brazil.title"),
+            art: <CoverArt name="brazil" covers={data.brazil.covers.slice(0, 4)} sizes="64px" className="rounded-none shadow-none" />,
+            collection: { kind: "origin" as const, value: "br" as const },
+          },
+        ]
+      : []),
     ...(data?.genres ?? []).map((g) => ({
       key: `genre:${g.name}`,
       title: g.name,
@@ -122,6 +132,26 @@ export function ExploreHome({ data, loading, error, onRetry, recent, lists, onOp
       )}
 
       {loading && !data && <ShelfSkeleton />}
+
+      {data?.brazil && chip === "all" && (
+        <Shelf title={t("explore.brazil.shelf")} onShowAll={() => onOpen({ kind: "origin", value: "br" })}>
+          <ShelfCard
+            title={t("explore.brazil.title")}
+            subtitle={songs(data.brazil.count)}
+            onClick={() => onOpen({ kind: "origin", value: "br" })}
+            art={<CoverArt name="brazil" covers={data.brazil.covers} label="BR" />}
+          />
+          {data.brazil.artists.map((a) => (
+            <ShelfCard
+              key={a.name}
+              title={a.name}
+              subtitle={songs(a.count)}
+              onClick={() => onOpen({ kind: "artist", value: a.name })}
+              art={<CoverArt name={a.name} covers={a.covers.slice(0, 1)} round />}
+            />
+          ))}
+        </Shelf>
+      )}
 
       {data && show("genres") && data.genres.length > 0 && (
         <Shelf title={t("explore.byGenre")}>

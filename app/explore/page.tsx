@@ -192,6 +192,8 @@ function ExploreContent() {
         const l = lists.find((x) => x.id === collection.value);
         return { title: l ? (l.isFavorites ? t("explore.favorites") : l.name) : t("explore.kind.list"), covers: [] };
       }
+      case "origin":
+        return { title: t("explore.brazil.title"), covers: d?.brazil?.covers ?? [] };
       case "search":
         return { title: `“${collection.value}”`, covers: [] };
       case "recent":

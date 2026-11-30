@@ -20,7 +20,7 @@ import {
   Bot,
   Music2,
   Compass,
-  Combine,
+  Scale,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -66,10 +66,10 @@ function AdminDashboardContent() {
       icon: CloudDownload,
     },
     {
-      title: t("admin.names.title"),
-      description: t("admin.names.description"),
-      href: "/admin/names",
-      icon: Combine,
+      title: t("admin.decisions.title"),
+      description: t("admin.decisions.description"),
+      href: "/admin/decisions",
+      icon: Scale,
     },
     {
       title: t("agent.title"),

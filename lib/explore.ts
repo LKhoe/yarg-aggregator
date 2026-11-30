@@ -10,6 +10,7 @@ export type ExploreCollection =
   | { kind: "artist"; value: string }
   | { kind: "decade"; value: number }
   | { kind: "list"; value: string }
+  | { kind: "origin"; value: "br" }
   | { kind: "search"; value: string }
   | { kind: "recent" };
 
@@ -25,10 +26,19 @@ export interface ExploreDecade {
   covers: string[];
 }
 
+/** Songs of artists marked Brazilian (artist.origin), and the artists with the most of them. */
+export interface ExploreOrigin {
+  count: number;
+  covers: string[];
+  artists: ExploreCover[];
+}
+
 export interface ExploreData {
   genres: ExploreCover[];
   artists: ExploreCover[];
   decades: ExploreDecade[];
+  /** Null (or missing, in a cache written before it existed) when no artist is marked Brazilian. */
+  brazil?: ExploreOrigin | null;
   generatedAt: string;
 }
 
@@ -74,6 +84,8 @@ export function parseCollection(
     }
     case "list":
       return isListId(raw) ? { kind, value: raw } : null;
+    case "origin":
+      return raw === "br" ? { kind, value: raw } : null;
     case "recent":
       return { kind };
     default:
@@ -83,7 +95,7 @@ export function parseCollection(
 
 /**
  * URL query for a collection. Genre and artist also set the music table's own filter
- * params, so the table opens already filtered; decade and list are passed as a scope.
+ * params, so the table opens already filtered; decade, list and origin are passed as a scope.
  */
 export function collectionQuery(c: ExploreCollection): string {
   const p = new URLSearchParams({ c: c.kind });

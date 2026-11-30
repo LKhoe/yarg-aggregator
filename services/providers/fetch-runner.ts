@@ -19,6 +19,7 @@ import { countDistinct, eq } from "drizzle-orm";
 import { ProviderService } from "@/lib/services/provider";
 import { processSongs } from "@/services/songs";
 import { ExploreService } from "@/lib/services/explore";
+import { OriginService } from "@/lib/services/origin";
 import { songsChanged } from "@/lib/explore-cache";
 import type {
   FetchGap,
@@ -479,7 +480,17 @@ export class ProviderFetchRunner {
 
     // The /explore shelves only change with the catalog: refresh them once per run, at the
     // end (also after a cancel or failure, since every page saved so far is already in).
-    if (songsChanged(this.row)) await ExploreService.invalidate({ warm: true });
+    if (songsChanged(this.row)) {
+      if (this.row.startedAt) {
+        try {
+          // New songs can make an artist Brazilian (or send it to review): re-detect the ones touched.
+          await OriginService.refreshSince(this.row.startedAt);
+        } catch (error) {
+          console.error(`[fetch ${this.source}] artist origin refresh failed:`, error);
+        }
+      }
+      await ExploreService.invalidate({ warm: true });
+    }
   }
 
   /**

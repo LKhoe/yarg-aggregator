@@ -564,6 +564,46 @@
       "error": "No se pudieron actualizar los nombres.",
       "empty": "No hay sugerencias para revisar.",
       "count": "{count} sugerencias"
+    },
+    "decisions": {
+      "title": "Decisiones",
+      "description": "Revisa lo que las reglas automáticas no pudieron decidir: nombres duplicados y artistas brasileños.",
+      "tabs": {
+        "names": "Nombres duplicados",
+        "origin": "Artistas brasileños"
+      },
+      "origin": {
+        "description": "Los artistas se marcan como brasileños automáticamente cuando un género nombra a Brasil, o cuando sus títulos parecen portugués y un género es brasileño (MPB, Sertanejo, Samba...). El resto aparece aquí. Tu decisión se aplica a todas las canciones del artista y se conserva entre descargas.",
+        "filter": {
+          "pending": "Por revisar",
+          "guess": "Suposiciones iniciales",
+          "br": "Brasileños",
+          "search": "Buscar"
+        },
+        "status": {
+          "br": "Brasileño",
+          "not_br": "No brasileño",
+          "pending": "Por revisar",
+          "none": "Sin señal"
+        },
+        "source": {
+          "auto": "Automático",
+          "admin": "Admin",
+          "guess": "Suposición inicial"
+        },
+        "portugal": "Indicio de Portugal",
+        "portuguese": "{count} de {total} títulos parecen portugués",
+        "genres": "Géneros: {genres}",
+        "markBr": "Brasileño",
+        "markNotBr": "No brasileño",
+        "reset": "Volver a automático",
+        "saved": "Guardado.",
+        "error": "No se pudo actualizar el artista.",
+        "empty": "Nada por revisar.",
+        "count": "{count} artistas",
+        "searchPlaceholder": "Buscar un artista",
+        "searchHint": "Escribe al menos 2 caracteres."
+      }
     }
   },
   "songLyrics": {
@@ -839,7 +879,8 @@
       "decade": "Década",
       "list": "Playlist",
       "recent": "Colección",
-      "search": "Búsqueda"
+      "search": "Búsqueda",
+      "origin": "País"
     },
     "search": {
       "placeholder": "Buscar canciones o artistas",
@@ -849,6 +890,10 @@
       "allSongs": "Ver las {count} canciones",
       "noResults": "No hay resultados para “{term}”",
       "noResultsHint": "Revisa la ortografía o prueba con menos palabras."
+    },
+    "brazil": {
+      "title": "Música brasileña",
+      "shelf": "De Brasil"
     }
   }
 }

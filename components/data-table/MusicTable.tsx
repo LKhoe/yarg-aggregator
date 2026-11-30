@@ -95,7 +95,7 @@ interface MusicTableProps {
     charter?: string;
   } | null;
   /** Fixed filters set by the page (not shown as table filters), e.g. /explore's decade or list. */
-  scope?: { decade?: number; listId?: string };
+  scope?: { decade?: number; listId?: string; origin?: "br" };
 }
 
 const INSTRUMENTS = ["guitar", "bass", "drums", "vocals", "keys"] as const;
@@ -510,6 +510,7 @@ export default function MusicTable({
 }: MusicTableProps) {
   const scopeDecade = scope?.decade;
   const scopeListId = scope?.listId;
+  const scopeOrigin = scope?.origin;
   const { t } = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
@@ -730,6 +731,7 @@ export default function MusicTable({
         if (charter) params.set("charter", charter);
         if (scopeDecade !== undefined) params.set("decade", String(scopeDecade));
         if (scopeListId) params.set("list", scopeListId);
+        if (scopeOrigin) params.set("origin", scopeOrigin);
 
         if (isLoadMore && cursor) {
           params.set("cursor", cursor);
@@ -797,6 +799,7 @@ export default function MusicTable({
       charter,
       scopeDecade,
       scopeListId,
+      scopeOrigin,
     ],
   );
 

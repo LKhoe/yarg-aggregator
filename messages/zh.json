@@ -564,6 +564,46 @@
       "error": "无法更新名称。",
       "empty": "没有需要检查的建议。",
       "count": "{count} 条建议"
+    },
+    "decisions": {
+      "title": "决策",
+      "description": "审核自动规则无法决定的内容：重复名称和巴西艺人。",
+      "tabs": {
+        "names": "重复名称",
+        "origin": "巴西艺人"
+      },
+      "origin": {
+        "description": "当流派提到巴西，或歌曲标题看起来是葡萄牙语且流派属于巴西风格（MPB、Sertanejo、桑巴等）时，艺人会被自动标记为巴西。其余的会出现在这里。你的决定适用于该艺人的所有歌曲，并在后续抓取中保留。",
+        "filter": {
+          "pending": "待审核",
+          "guess": "初始猜测",
+          "br": "巴西",
+          "search": "搜索"
+        },
+        "status": {
+          "br": "巴西",
+          "not_br": "非巴西",
+          "pending": "待审核",
+          "none": "无线索"
+        },
+        "source": {
+          "auto": "自动",
+          "admin": "管理员",
+          "guess": "初始猜测"
+        },
+        "portugal": "可能来自葡萄牙",
+        "portuguese": "{total} 个标题中有 {count} 个看起来是葡萄牙语",
+        "genres": "流派：{genres}",
+        "markBr": "巴西",
+        "markNotBr": "非巴西",
+        "reset": "恢复自动",
+        "saved": "已保存。",
+        "error": "无法更新艺人。",
+        "empty": "没有需要审核的内容。",
+        "count": "{count} 位艺人",
+        "searchPlaceholder": "搜索艺人",
+        "searchHint": "请至少输入 2 个字符。"
+      }
     }
   },
   "songLyrics": {
@@ -839,7 +879,8 @@
       "decade": "年代",
       "list": "歌单",
       "recent": "合集",
-      "search": "搜索"
+      "search": "搜索",
+      "origin": "国家"
     },
     "search": {
       "placeholder": "搜索歌曲或艺人",
@@ -849,6 +890,10 @@
       "allSongs": "查看全部 {count} 首歌曲",
       "noResults": "没有找到“{term}”的结果",
       "noResultsHint": "请检查拼写或减少关键词。"
+    },
+    "brazil": {
+      "title": "巴西音乐",
+      "shelf": "来自巴西"
     }
   }
 }
