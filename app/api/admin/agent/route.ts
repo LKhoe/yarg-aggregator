@@ -24,8 +24,8 @@ const bodySchema = z.object({
   message: z.string({ error: "message is required" }).trim().min(1, "message is required"),
   conversationId: z.string().optional(),
   // Unknown values fall back to the defaults instead of failing the request
-  locale: z.unknown().transform((v) => (isValidLocale(v) ? v : "en")),
-  model: z.unknown().transform((v) => (isLLMTier(v) ? v : AGENT_TIER)),
+  locale: z.unknown().optional().transform((v) => (isValidLocale(v) ? v : "en")),
+  model: z.unknown().optional().transform((v) => (isLLMTier(v) ? v : AGENT_TIER)),
 });
 
 export const POST = route(
