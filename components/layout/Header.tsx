@@ -20,7 +20,7 @@ export default function Header() {
             <Image
               src="/logo-simple.svg"
               alt="YargAggregator"
-              className="h-10 w-10"
+              className="h-full w-full"
               preload={true}
               width={40}
               height={40}
@@ -32,9 +32,6 @@ export default function Header() {
               <h1 className="hidden sm:block text-lg sm:text-xl font-bold tracking-[-0.03em] bg-linear-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
                 <GlitchText>{t("app.name")}</GlitchText>
               </h1>
-              <span className="text-xs text-muted-foreground/60 font-mono">
-                v{process.env.NEXT_PUBLIC_APP_VERSION}
-              </span>
             </div>
             <p className="text-xs text-muted-foreground hidden lg:block">
               {t("app.subtitle")}
