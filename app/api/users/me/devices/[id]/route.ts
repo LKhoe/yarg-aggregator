@@ -1,29 +1,14 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { route, ApiError } from "@/lib/api/route";
+import { idParams } from "@/lib/api/schemas";
 import { DeviceService } from "@/lib/services/device";
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
+export const DELETE = route(
+  { label: "DELETE /api/users/me/devices/[id]", auth: "user", params: idParams, failure: "Failed to revoke device" },
+  async ({ user, params: { id: deviceId } }) => {
+    const success = await DeviceService.revokeDevice(deviceId, user.id);
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+    if (!success) throw new ApiError(404, "Device not found");
 
-  try {
-    const { id: deviceId } = await params;
-
-    const success = await DeviceService.revokeDevice(deviceId, authUser.id);
-
-    if (!success) {
-      return NextResponse.json({ error: "Device not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error revoking device:", error);
-    return NextResponse.json({ error: "Failed to revoke device" }, { status: 500 });
-  }
-}
+    return { success: true };
+  },
+);

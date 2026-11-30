@@ -1,56 +1,38 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route } from "@/lib/api/route";
 import { ListService } from "@/lib/services/list";
 
-export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
+const NAME_ERROR = "Name must be between 1 and 50 characters";
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const GET = route({ label: "GET /api/lists", auth: "user", failure: "Failed to fetch lists" }, async ({ user }) => {
+  const lists = await ListService.getUserLists(user.id);
 
-  try {
-    const lists = await ListService.getUserLists(authUser.id);
+  return lists.map((list) => ({
+    id: list.id,
+    name: list.name,
+    slug: list.slug,
+    isFavorites: list.isFavorites,
+    isPublic: list.isPublic,
+    itemCount: list.itemCount,
+    createdAt: list.createdAt,
+    updatedAt: list.updatedAt,
+  }));
+});
 
-    return NextResponse.json(
-      lists.map((list) => ({
-        id: list.id,
-        name: list.name,
-        slug: list.slug,
-        isFavorites: list.isFavorites,
-        isPublic: list.isPublic,
-        itemCount: list.itemCount,
-        createdAt: list.createdAt,
-        updatedAt: list.updatedAt,
-      })),
-    );
-  } catch (error) {
-    console.error("Error fetching lists:", error);
-    return NextResponse.json({ error: "Failed to fetch lists" }, { status: 500 });
-  }
-}
+export const POST = route(
+  {
+    label: "POST /api/lists",
+    auth: "user",
+    body: z.object({
+      name: z.string({ error: NAME_ERROR }).min(1, NAME_ERROR).max(50, NAME_ERROR),
+      isPublic: z.boolean().default(true),
+    }),
+    failure: "Failed to create list",
+  },
+  async ({ user, body }) => {
+    const list = await ListService.createList(user.id, body.name, body.isPublic);
 
-export async function POST(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const body = await request.json();
-    const { name, isPublic = true } = body;
-
-    if (!name || typeof name !== "string" || name.length < 1 || name.length > 50) {
-      return NextResponse.json(
-        { error: "Name must be between 1 and 50 characters" },
-        { status: 400 },
-      );
-    }
-
-    const list = await ListService.createList(authUser.id, name, isPublic);
-
-    return NextResponse.json({
+    return {
       id: list.id,
       name: list.name,
       slug: list.slug,
@@ -58,9 +40,6 @@ export async function POST(request: NextRequest) {
       isPublic: list.isPublic,
       createdAt: list.createdAt,
       updatedAt: list.updatedAt,
-    });
-  } catch (error) {
-    console.error("Error creating list:", error);
-    return NextResponse.json({ error: "Failed to create list" }, { status: 500 });
-  }
-}
+    };
+  },
+);

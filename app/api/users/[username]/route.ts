@@ -1,26 +1,26 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
 import { db } from "@/lib/db";
 import { userProfile } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { ListService } from "@/lib/services/list";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ username: string }> },
-) {
-  try {
-    const { username } = await params;
-
+export const GET = route(
+  {
+    label: "GET /api/users/[username]",
+    auth: "public", // public profile
+    params: z.object({ username: z.string() }),
+    failure: "Failed to fetch user",
+  },
+  async ({ params: { username } }) => {
     const profileResult = await db.select().from(userProfile).where(eq(userProfile.displayName, username)).limit(1);
     const profile = profileResult[0];
 
-    if (!profile) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
+    if (!profile) throw new ApiError(404, "User not found");
 
     const lists = await ListService.getPublicLists(profile.userId);
 
-    return NextResponse.json({
+    return {
       displayName: profile.displayName,
       avatarUrl: profile.avatarUrl,
       createdAt: profile.createdAt,
@@ -30,12 +30,6 @@ export async function GET(
         slug: list.slug,
         songCount: list.itemCount,
       })),
-    });
-  } catch (error) {
-    console.error("Error fetching user:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch user" },
-      { status: 500 },
-    );
-  }
-}
+    };
+  },
+);

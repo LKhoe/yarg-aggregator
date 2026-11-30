@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { decode as decodeHtml } from "he";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
-import { lyricsRateLimit } from "@/lib/services/rate-limit";
+import { route, ApiError } from "@/lib/api/route";
+import { RATE_LIMIT_POLICIES } from "@/lib/services/rate-limit";
 
 function slugify(text: string): string {
   return text
@@ -70,55 +70,30 @@ async function fetchFromVagalume(
   }
 }
 
-export async function GET(request: NextRequest) {
-  const user = await getAuthenticatedUser(request);
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const GET = route(
+  {
+    label: "GET /api/music/lyrics",
+    auth: "user",
+    rateLimit: RATE_LIMIT_POLICIES.lyrics,
+    query: z
+      .object({ song: z.string().trim().optional(), artist: z.string().trim().optional() })
+      .refine((q) => q.song && q.artist, "song and artist are required"),
+  },
+  async ({ query }) => {
+    const song = query.song!;
+    const artist = query.artist!;
 
-  const rl = await lyricsRateLimit(user.id);
-  if (rl.blocked) {
-    return NextResponse.json(
-      { error: "Too many requests. Please slow down." },
-      {
-        status: 429,
-        headers: rl.retryAfter ? { "Retry-After": String(rl.retryAfter) } : undefined,
-      },
-    );
-  }
+    const ovhResult = await fetchFromLyricsOvh(artist, song);
+    if (ovhResult) return { lyrics: ovhResult, source: "lyrics.ovh" };
 
-  const searchParams = request.nextUrl.searchParams;
-  const song = searchParams.get("song")?.trim();
-  const artist = searchParams.get("artist")?.trim();
+    const lrcResult = await fetchFromLrcLib(artist, song);
+    if (lrcResult) {
+      return { lyrics: lrcResult.plain, syncedLyrics: lrcResult.synced, source: "lrclib.net" };
+    }
 
-  if (!song || !artist) {
-    return NextResponse.json(
-      { error: "song and artist are required" },
-      { status: 400 },
-    );
-  }
+    const vagalumeResult = await fetchFromVagalume(artist, song);
+    if (vagalumeResult) return { lyrics: vagalumeResult, source: "vagalume.com.br" };
 
-  const ovhResult = await fetchFromLyricsOvh(artist, song);
-  if (ovhResult) {
-    return NextResponse.json({ lyrics: ovhResult, source: "lyrics.ovh" });
-  }
-
-  const lrcResult = await fetchFromLrcLib(artist, song);
-  if (lrcResult) {
-    return NextResponse.json({
-      lyrics: lrcResult.plain,
-      syncedLyrics: lrcResult.synced,
-      source: "lrclib.net",
-    });
-  }
-
-  const vagalumeResult = await fetchFromVagalume(artist, song);
-  if (vagalumeResult) {
-    return NextResponse.json({
-      lyrics: vagalumeResult,
-      source: "vagalume.com.br",
-    });
-  }
-
-  return NextResponse.json({ error: "Lyrics not found" }, { status: 404 });
-}
+    throw new ApiError(404, "Lyrics not found");
+  },
+);

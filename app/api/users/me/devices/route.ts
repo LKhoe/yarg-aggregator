@@ -1,61 +1,34 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route } from "@/lib/api/route";
 import { DeviceService } from "@/lib/services/device";
 
-export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
+export const GET = route(
+  { label: "GET /api/users/me/devices", auth: "user", failure: "Failed to fetch devices" },
+  ({ user }) => DeviceService.getUserDevices(user.id),
+);
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const POST = route(
+  {
+    label: "POST /api/users/me/devices",
+    auth: "user",
+    body: z.object({
+      fingerprint: z.string({ error: "Fingerprint is required" }).min(1, "Fingerprint is required"),
+      // Over-long or non-string values are trimmed / ignored, not rejected
+      browser: z.unknown().transform((v) => (typeof v === "string" ? v.slice(0, 200) : undefined)),
+      os: z.unknown().transform((v) => (typeof v === "string" ? v.slice(0, 100) : undefined)),
+    }),
+    failure: "Failed to trust device",
+  },
+  async ({ user, body }) => {
+    const device = await DeviceService.trustDevice(user.id, body.fingerprint, body.browser, body.os);
 
-  try {
-    const devices = await DeviceService.getUserDevices(authUser.id);
-    return NextResponse.json(devices);
-  } catch (error) {
-    console.error("Error fetching devices:", error);
-    return NextResponse.json({ error: "Failed to fetch devices" }, { status: 500 });
-  }
-}
-
-export async function POST(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const body = await request.json();
-    const { fingerprint, browser, os } = body;
-
-    if (!fingerprint || typeof fingerprint !== "string") {
-      return NextResponse.json(
-        { error: "Fingerprint is required" },
-        { status: 400 },
-      );
-    }
-
-    const safeBrowser = typeof browser === "string" ? browser.slice(0, 200) : undefined;
-    const safeOs = typeof os === "string" ? os.slice(0, 100) : undefined;
-
-    const device = await DeviceService.trustDevice(
-      authUser.id,
-      fingerprint,
-      safeBrowser,
-      safeOs,
-    );
-
-    return NextResponse.json({
+    return {
       id: device.id,
       fingerprint: device.fingerprint,
       browser: device.browser,
       os: device.os,
       lastUsedAt: device.lastUsedAt,
       createdAt: device.createdAt,
-    });
-  } catch (error) {
-    console.error("Error trusting device:", error);
-    return NextResponse.json({ error: "Failed to trust device" }, { status: 500 });
-  }
-}
+    };
+  },
+);

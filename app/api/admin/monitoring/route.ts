@@ -1,24 +1,10 @@
-import { NextResponse } from "next/server";
-import { withAuth } from "@/lib/middleware/auth";
+import { route } from "@/lib/api/route";
 import { getQueueStats, getDbStats, getErrors } from "@/lib/monitoring";
 
-export const GET = withAuth(
+export const GET = route(
+  { label: "GET /api/admin/monitoring", auth: { role: "admin" }, failure: "Failed to fetch monitoring data" },
   async () => {
-    try {
-      const [queue, db, errors] = await Promise.all([
-        getQueueStats(),
-        getDbStats(),
-        getErrors(),
-      ]);
-
-      return NextResponse.json({ queue, db, errors });
-    } catch (error) {
-      console.error("Error fetching monitoring data:", error);
-      return NextResponse.json(
-        { error: "Failed to fetch monitoring data" },
-        { status: 500 },
-      );
-    }
+    const [queue, db, errors] = await Promise.all([getQueueStats(), getDbStats(), getErrors()]);
+    return { queue, db, errors };
   },
-  { requiredRole: "admin" },
 );

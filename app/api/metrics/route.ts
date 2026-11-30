@@ -3,6 +3,7 @@
 // checked, 30 requests a minute per client IP (lib/services/rate-limit.ts) and 600 a minute for the whole app. Valid batches
 // go to local-infra's metrics service after the response. Copied from local-infra/templates/app/.
 import { after, type NextRequest } from "next/server";
+import { route } from "@/lib/api/route";
 import { MAX_BODY_BYTES, parseBrowserBatch } from "@/lib/metrics/schema";
 import { getClientIp, RATE_LIMIT_POLICIES, rateLimit } from "@/lib/services/rate-limit";
 import { sendToMetrics } from "@/lib/metrics/forward";
@@ -40,7 +41,8 @@ async function readLimited(req: NextRequest): Promise<string | null> {
   return new TextDecoder().decode(Buffer.concat(chunks));
 }
 
-export async function POST(req: NextRequest) {
+// Pipeline: error mapping only. The checks stay in this order and answer with empty bodies, as the beacon expects.
+export const POST = route({ label: "POST /api/metrics", auth: "public" }, async ({ request: req }) => {
   if (!sameOrigin(req)) return empty(403);
   const type = (req.headers.get("content-type") || "").split(";")[0].trim();
   if (type !== "text/plain" && type !== "application/json") return empty(415);
@@ -60,4 +62,4 @@ export async function POST(req: NextRequest) {
   if (!batch) return empty(400);
   after(() => sendToMetrics(batch));
   return empty(204);
-}
+});

@@ -1,57 +1,32 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, hasPermission } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
+import { idParams } from "@/lib/api/schemas";
 import { db } from "@/lib/db";
 import { installationSong, installation } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { MAX_ARRAY_INPUT } from "@/lib/validation";
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
+const addBody = z
+  .object({ songIds: z.array(z.string()).optional(), songId: z.string().optional() })
+  .transform((b) => b.songIds || (b.songId ? [b.songId] : []))
+  .pipe(
+    z
+      .array(z.string())
+      .min(1, "songId or songIds is required")
+      .max(MAX_ARRAY_INPUT, `Too many songs. Maximum ${MAX_ARRAY_INPUT} per request.`),
+  );
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!hasPermission(authUser.profile.role, "admin")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  try {
-    const { id } = await params;
-
-    // Verify installation exists
-    const inst = await db
-      .select()
-      .from(installation)
-      .where(eq(installation.id, id))
-      .limit(1);
-
-    if (inst.length === 0) {
-      return NextResponse.json(
-        { error: "Installation not found" },
-        { status: 404 },
-      );
-    }
-
-    const body = await request.json();
-    const songIds: string[] = body.songIds || (body.songId ? [body.songId] : []);
-
-    if (songIds.length === 0) {
-      return NextResponse.json(
-        { error: "songId or songIds is required" },
-        { status: 400 },
-      );
-    }
-
-    if (songIds.length > MAX_ARRAY_INPUT) {
-      return NextResponse.json(
-        { error: `Too many songs. Maximum ${MAX_ARRAY_INPUT} per request.` },
-        { status: 400 },
-      );
-    }
+export const POST = route(
+  {
+    label: "POST /api/admin/installations/[id]/songs",
+    auth: { role: "admin" },
+    params: idParams,
+    body: addBody,
+    failure: "Failed to add songs",
+  },
+  async ({ params: { id }, body: songIds }) => {
+    const inst = await db.select().from(installation).where(eq(installation.id, id)).limit(1);
+    if (inst.length === 0) throw new ApiError(404, "Installation not found");
 
     // Filter out songs that are already linked
     const existing = await db
@@ -63,76 +38,27 @@ export async function POST(
     const newSongIds = songIds.filter((sid) => !existingSet.has(sid));
 
     if (newSongIds.length > 0) {
-      await db.insert(installationSong).values(
-        newSongIds.map((songId) => ({
-          installationId: id,
-          songId,
-        })),
-      );
+      await db.insert(installationSong).values(newSongIds.map((songId) => ({ installationId: id, songId })));
     }
 
-    return NextResponse.json({
-      added: newSongIds.length,
-      skipped: songIds.length - newSongIds.length,
-    });
-  } catch (error) {
-    console.error("Error adding songs to installation:", error);
-    return NextResponse.json(
-      { error: "Failed to add songs" },
-      { status: 500 },
-    );
-  }
-}
+    return { added: newSongIds.length, skipped: songIds.length - newSongIds.length };
+  },
+);
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
-
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!hasPermission(authUser.profile.role, "admin")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  try {
-    const { id } = await params;
-    const body = await request.json();
-    const { songId } = body;
-
-    if (!songId) {
-      return NextResponse.json(
-        { error: "songId is required" },
-        { status: 400 },
-      );
-    }
-
+export const DELETE = route(
+  {
+    label: "DELETE /api/admin/installations/[id]/songs",
+    auth: { role: "admin" },
+    params: idParams,
+    body: z.object({ songId: z.string({ error: "songId is required" }).min(1, "songId is required") }),
+    failure: "Failed to remove song",
+  },
+  async ({ params: { id }, body: { songId } }) => {
     const result = await db
       .delete(installationSong)
-      .where(
-        and(
-          eq(installationSong.installationId, id),
-          eq(installationSong.songId, songId),
-        ),
-      )
+      .where(and(eq(installationSong.installationId, id), eq(installationSong.songId, songId)))
       .returning();
-
-    if (result.length === 0) {
-      return NextResponse.json(
-        { error: "Song not found in installation" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error removing song from installation:", error);
-    return NextResponse.json(
-      { error: "Failed to remove song" },
-      { status: 500 },
-    );
-  }
-}
+    if (result.length === 0) throw new ApiError(404, "Song not found in installation");
+    return { success: true };
+  },
+);

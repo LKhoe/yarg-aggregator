@@ -1,57 +1,45 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { route } from "@/lib/api/route";
+import { lenientInt } from "@/lib/api/schemas";
 import { db } from "@/lib/db";
 import { genre } from "@/lib/db/schema";
 import { ilike, asc } from "drizzle-orm";
 import { escapeLikePattern } from "@/lib/validation";
 
-export async function GET(request: NextRequest) {
-  try {
-    const searchParams = request.nextUrl.searchParams;
-    const all = searchParams.get("all") === "true";
-    const q = searchParams.get("q") || "";
-    const parsedLimit = parseInt(searchParams.get("limit") || "20", 10);
-    const limit = Number.isFinite(parsedLimit)
-      ? Math.min(Math.max(parsedLimit, 1), 100)
-      : 20;
-    const parsedCursor = parseInt(searchParams.get("cursor") || "0", 10);
-    const cursor = Number.isFinite(parsedCursor) ? Math.max(parsedCursor, 0) : 0;
-
-    const conditions = [];
-    if (q) {
-      conditions.push(ilike(genre.name, `%${escapeLikePattern(q)}%`));
-    }
-
-    const baseQuery = db
+export const GET = route(
+  {
+    label: "GET /api/genres",
+    auth: "public",
+    query: z.object({
+      all: z.string().optional(),
+      q: z.string().optional(),
+      limit: lenientInt(20, 1, 100),
+      cursor: lenientInt(0, 0),
+    }),
+    failure: "Failed to fetch genres",
+  },
+  async ({ query }) => {
+    const { q, limit, cursor } = query;
+    const genreQuery = db
       .select({ id: genre.id, name: genre.name })
-      .from(genre);
+      .from(genre)
+      .where(q ? ilike(genre.name, `%${escapeLikePattern(q)}%`) : undefined);
 
-    const query = conditions.length > 0
-      ? baseQuery.where(conditions[0])
-      : baseQuery;
-
-    if (all) {
-      const genres = await query.orderBy(asc(genre.name));
-      return NextResponse.json({ genres, hasMore: false, nextCursor: null });
+    if (query.all === "true") {
+      const genres = await genreQuery.orderBy(asc(genre.name));
+      return { genres, hasMore: false, nextCursor: null };
     }
 
-    const genres = await query
+    const genres = await genreQuery
       .orderBy(asc(genre.name))
       .limit(limit + 1)
       .offset(cursor);
 
     const hasMore = genres.length > limit;
-    const resultGenres = hasMore ? genres.slice(0, limit) : genres;
-
-    return NextResponse.json({
-      genres: resultGenres,
+    return {
+      genres: hasMore ? genres.slice(0, limit) : genres,
       hasMore,
       nextCursor: hasMore ? cursor + limit : null,
-    });
-  } catch (error) {
-    console.error("Error fetching genres:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch genres" },
-      { status: 500 },
-    );
-  }
-}
+    };
+  },
+);

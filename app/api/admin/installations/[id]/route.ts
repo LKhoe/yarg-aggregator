@@ -1,38 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, hasPermission } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
+import { idParams } from "@/lib/api/schemas";
 import { db } from "@/lib/db";
 import { installation, installationSong, song, artist } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
-
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!hasPermission(authUser.profile.role, "admin")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  try {
-    const { id } = await params;
-
-    const result = await db
-      .select()
-      .from(installation)
-      .where(eq(installation.id, id))
-      .limit(1);
-
-    if (result.length === 0) {
-      return NextResponse.json(
-        { error: "Installation not found" },
-        { status: 404 },
-      );
-    }
+export const GET = route(
+  {
+    label: "GET /api/admin/installations/[id]",
+    auth: { role: "admin" },
+    params: idParams,
+    failure: "Failed to fetch installation",
+  },
+  async ({ params: { id } }) => {
+    const result = await db.select().from(installation).where(eq(installation.id, id)).limit(1);
+    if (result.length === 0) throw new ApiError(404, "Installation not found");
 
     const songs = await db
       .select({
@@ -47,103 +29,39 @@ export async function GET(
       .innerJoin(artist, eq(song.artistId, artist.id))
       .where(eq(installationSong.installationId, id));
 
-    return NextResponse.json({
-      installation: result[0],
-      songs,
-    });
-  } catch (error) {
-    console.error("Error fetching installation:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch installation" },
-      { status: 500 },
-    );
-  }
-}
+    return { installation: result[0], songs };
+  },
+);
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
-
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!hasPermission(authUser.profile.role, "admin")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  try {
-    const { id } = await params;
-    const body = await request.json();
-    const { name } = body;
-
-    if (!name || typeof name !== "string" || name.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Name is required" },
-        { status: 400 },
-      );
-    }
-
+export const PATCH = route(
+  {
+    label: "PATCH /api/admin/installations/[id]",
+    auth: { role: "admin" },
+    params: idParams,
+    body: z.object({ name: z.string({ error: "Name is required" }).trim().min(1, "Name is required") }),
+    failure: "Failed to update installation",
+  },
+  async ({ params: { id }, body }) => {
     const result = await db
       .update(installation)
-      .set({ name: name.trim(), updatedAt: new Date() })
+      .set({ name: body.name, updatedAt: new Date() })
       .where(eq(installation.id, id))
       .returning();
+    if (result.length === 0) throw new ApiError(404, "Installation not found");
+    return { installation: result[0] };
+  },
+);
 
-    if (result.length === 0) {
-      return NextResponse.json(
-        { error: "Installation not found" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({ installation: result[0] });
-  } catch (error) {
-    console.error("Error updating installation:", error);
-    return NextResponse.json(
-      { error: "Failed to update installation" },
-      { status: 500 },
-    );
-  }
-}
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
-
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!hasPermission(authUser.profile.role, "admin")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  try {
-    const { id } = await params;
-
-    const result = await db
-      .delete(installation)
-      .where(eq(installation.id, id))
-      .returning();
-
-    if (result.length === 0) {
-      return NextResponse.json(
-        { error: "Installation not found" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error deleting installation:", error);
-    return NextResponse.json(
-      { error: "Failed to delete installation" },
-      { status: 500 },
-    );
-  }
-}
+export const DELETE = route(
+  {
+    label: "DELETE /api/admin/installations/[id]",
+    auth: { role: "admin" },
+    params: idParams,
+    failure: "Failed to delete installation",
+  },
+  async ({ params: { id } }) => {
+    const result = await db.delete(installation).where(eq(installation.id, id)).returning();
+    if (result.length === 0) throw new ApiError(404, "Installation not found");
+    return { success: true };
+  },
+);

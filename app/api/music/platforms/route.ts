@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import type { MusicPlatform } from "@/types";
 import {
   searchDeezer,
@@ -6,7 +6,7 @@ import {
   searchYouTube,
   searchSoundCloud,
 } from "@/services/platforms";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { route, ApiError } from "@/lib/api/route";
 
 const VALID_PLATFORMS: MusicPlatform[] = [
   "deezer",
@@ -28,54 +28,36 @@ function isPlatformConfigured(platform: MusicPlatform): boolean {
   return keys.every((key) => !!process.env[key]);
 }
 
-export async function GET(request: NextRequest) {
-  const user = await getAuthenticatedUser(request);
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const GET = route(
+  {
+    label: "GET /api/music/platforms",
+    auth: "user",
+    query: z
+      .object({
+        song: z.string().trim().optional(),
+        artist: z.string().trim().optional(),
+        platform: z.string().optional(),
+      })
+      .refine((q) => q.song && q.platform, "song and platform are required"),
+    failure: "Failed to search platform",
+  },
+  async ({ query }) => {
+    const song = query.song!;
+    const platform = query.platform as MusicPlatform;
 
-  try {
-    const searchParams = request.nextUrl.searchParams;
-    const song = searchParams.get("song")?.trim();
-    const artist = searchParams.get("artist")?.trim();
-    const platform = searchParams.get("platform") as MusicPlatform | null;
+    if (!VALID_PLATFORMS.includes(platform)) throw new ApiError(400, "Invalid platform");
 
-    if (!song || !platform) {
-      return NextResponse.json(
-        { error: "song and platform are required" },
-        { status: 400 },
-      );
-    }
+    if (!isPlatformConfigured(platform)) return { result: null, configured: false };
 
-    if (!VALID_PLATFORMS.includes(platform)) {
-      return NextResponse.json(
-        { error: "Invalid platform" },
-        { status: 400 },
-      );
-    }
-
-    if (!isPlatformConfigured(platform)) {
-      return NextResponse.json({ result: null, configured: false });
-    }
-
-    const searchers: Record<
-      MusicPlatform,
-      (song: string, artist: string) => ReturnType<typeof searchDeezer>
-    > = {
+    const searchers: Record<MusicPlatform, (song: string, artist: string) => ReturnType<typeof searchDeezer>> = {
       deezer: searchDeezer,
       spotify: searchSpotify,
       youtube: searchYouTube,
       soundcloud: searchSoundCloud,
     };
 
-    const result = await searchers[platform](song, artist || "");
+    const result = await searchers[platform](song, query.artist || "");
 
-    return NextResponse.json({ result, configured: true });
-  } catch (error) {
-    console.error("Error searching platform:", error);
-    return NextResponse.json(
-      { error: "Failed to search platform" },
-      { status: 500 },
-    );
-  }
-}
+    return { result, configured: true };
+  },
+);

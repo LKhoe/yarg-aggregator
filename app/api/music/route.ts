@@ -1,155 +1,99 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { route } from "@/lib/api/route";
+import { lenientInt } from "@/lib/api/schemas";
 import { MusicService } from "@/lib/services/music";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
-import { musicBatchRateLimit, musicSearchRateLimit } from "@/lib/services/rate-limit";
-import type { SearchParams } from "@/types";
+import { RATE_LIMIT_POLICIES } from "@/lib/services/rate-limit";
+import { isProviderSource, type SearchParams } from "@/types";
 
 const MAX_QUERY_LENGTH = 100;
+const MAX_BATCH_IDS = 100;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function POST(request: NextRequest) {
-  try {
-    const rl = await musicBatchRateLimit(request);
-    if (rl.blocked) {
-      return NextResponse.json(
-        { error: "Too many requests. Please slow down." },
-        {
-          status: 429,
-          headers: rl.retryAfter ? { "Retry-After": String(rl.retryAfter) } : undefined,
-        },
-      );
-    }
+const SORT_BY = ["name", "artist", "album", "createdAt", "relevance"] as const;
+const INSTRUMENTS = ["guitar", "bass", "drums", "keys", "vocals", "harmony"];
 
-    const body = await request.json();
-    const { musicIds } = body;
+export const POST = route(
+  {
+    label: "POST /api/music",
+    auth: "public",
+    rateLimit: RATE_LIMIT_POLICIES.musicBatch,
+    body: z.object({
+      musicIds: z.array(z.string({ error: "All musicIds must be strings" }), { error: "musicIds must be an array" }),
+    }),
+    failure: "Failed to fetch music data",
+  },
+  async ({ body: { musicIds } }) => {
+    if (musicIds.length === 0) return [];
 
-    if (!musicIds || !Array.isArray(musicIds)) {
-      return NextResponse.json(
-        { error: "musicIds must be an array" },
-        { status: 400 },
-      );
-    }
-
-    if (musicIds.length === 0) {
-      return NextResponse.json([]);
-    }
-
-    // Validate all IDs are strings
-    if (!musicIds.every((id: unknown) => typeof id === "string")) {
-      return NextResponse.json(
-        { error: "All musicIds must be strings" },
-        { status: 400 },
-      );
-    }
-
-    // Validate UUID format
-    const UUID_REGEX =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const validIds = musicIds.filter((id: string) => UUID_REGEX.test(id));
+    const validIds = musicIds.filter((id) => UUID_REGEX.test(id));
 
     // Limit the number of IDs to prevent excessive database queries
-    const limitedIds = validIds.slice(0, 100);
-    if (validIds.length > 100) {
-      console.warn(
-        `Batch request limited to 100 items (requested ${validIds.length})`,
-      );
+    const limitedIds = validIds.slice(0, MAX_BATCH_IDS);
+    if (validIds.length > MAX_BATCH_IDS) {
+      console.warn(`Batch request limited to ${MAX_BATCH_IDS} items (requested ${validIds.length})`);
     }
 
     // Find all music documents by their IDs in a single query
-    const musicData = await MusicService.findByIds(limitedIds);
+    return MusicService.findByIds(limitedIds);
+  },
+);
 
-    return NextResponse.json(musicData);
-  } catch (error) {
-    console.error("Error fetching batch music:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch music data" },
-      { status: 500 },
-    );
-  }
-}
+// Unknown values fall back to the default instead of failing the request.
+const searchQuery = z.object({
+  query: z.string().optional(),
+  limit: lenientInt(20, 1, 100),
+  sortBy: z
+    .string()
+    .optional()
+    .transform((v): NonNullable<SearchParams["sortBy"]> =>
+      SORT_BY.includes(v as (typeof SORT_BY)[number]) ? (v as (typeof SORT_BY)[number]) : "createdAt",
+    ),
+  sortOrder: z.string().optional().transform((v) => (v === "asc" ? "asc" : "desc")),
+  source: z
+    .string()
+    .optional()
+    .transform((v): SearchParams["source"] => (isProviderSource(v) ? v : "")),
+  instruments: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.split(",").filter((i) => INSTRUMENTS.includes(i)) : [])),
+  genre: z.string().optional(),
+  cursor: z.string().optional(),
+  installationId: z.string().optional(),
+  installed: z.string().optional(),
+  artist: z.string().optional(),
+  album: z.string().optional(),
+  charter: z.string().optional(),
+});
 
-export async function GET(request: NextRequest) {
-  try {
-    // Public endpoint: per-IP limit (the UI debounces typing at 300ms, so 120/min is generous)
-    const rl = await musicSearchRateLimit(request);
-    if (rl.blocked) {
-      return NextResponse.json(
-        { error: "Too many requests. Please slow down." },
-        {
-          status: 429,
-          headers: rl.retryAfter ? { "Retry-After": String(rl.retryAfter) } : undefined,
-        },
-      );
-    }
-
-    // Optional auth - don't fail for unauthenticated users
-    const authUser = await getAuthenticatedUser(request).catch(() => null);
-
-    const searchParams = request.nextUrl.searchParams;
-
-    const instrumentsParam = searchParams.get("instruments");
-
-    // Validate sortBy against whitelist
-    const validSortBy = [
-      "name",
-      "artist",
-      "album",
-      "createdAt",
-      "relevance",
-    ] as const;
-    const rawSortBy = searchParams.get("sortBy") || "createdAt";
-    const sortBy = validSortBy.includes(
-      rawSortBy as (typeof validSortBy)[number],
-    )
-      ? (rawSortBy as SearchParams["sortBy"])
-      : "createdAt";
-
-    // Validate sortOrder
-    const rawSortOrder = searchParams.get("sortOrder") || "desc";
-    const sortOrder = rawSortOrder === "asc" ? "asc" : "desc";
-
-    // Validate source
-    const validSources = ["", "enchor", "rhythmverse"] as const;
-    const rawSource = searchParams.get("source") || "";
-    const source = validSources.includes(
-      rawSource as (typeof validSources)[number],
-    )
-      ? (rawSource as SearchParams["source"])
-      : "";
-
-    // Validate instruments against known values
-    const validInstruments = ["guitar", "bass", "drums", "keys", "vocals", "harmony"];
-    const instruments = instrumentsParam
-      ? instrumentsParam.split(",").filter((i) => validInstruments.includes(i))
-      : [];
-
+export const GET = route(
+  {
+    label: "GET /api/music",
+    // Public endpoint: per-IP limit (the UI debounces typing at 300ms, so 120/min is generous).
+    // The session is optional: signed-in users also get their own flags in the results.
+    auth: "optional",
+    rateLimit: RATE_LIMIT_POLICIES.musicSearch,
+    query: searchQuery,
+    failure: "Failed to fetch music",
+  },
+  async ({ user, query: q }) => {
     const params: SearchParams = {
       // Capped: the trigram match cost grows with the length of the input
-      query: (searchParams.get("query") || "").slice(0, MAX_QUERY_LENGTH),
-      limit: Math.min(
-        Math.max(parseInt(searchParams.get("limit") || "20", 10), 1),
-        100,
-      ),
-      sortBy,
-      sortOrder,
-      genre: searchParams.get("genre") || "",
-      instruments,
-      source,
-      cursor: searchParams.get("cursor"),
-      installationId: searchParams.get("installationId") || null,
-      installed: searchParams.get("installed") === "true",
-      artist: searchParams.get("artist") || undefined,
-      album: searchParams.get("album") || undefined,
-      charter: searchParams.get("charter") || undefined,
+      query: (q.query || "").slice(0, MAX_QUERY_LENGTH),
+      limit: q.limit,
+      sortBy: q.sortBy,
+      sortOrder: q.sortOrder,
+      genre: q.genre || "",
+      instruments: q.instruments,
+      source: q.source,
+      cursor: q.cursor ?? null,
+      installationId: q.installationId || null,
+      installed: q.installed === "true",
+      artist: q.artist || undefined,
+      album: q.album || undefined,
+      charter: q.charter || undefined,
     };
 
-    const response = await MusicService.search(params, authUser?.id);
-
-    return NextResponse.json(response);
-  } catch (error) {
-    console.error("Error fetching music:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch music" },
-      { status: 500 },
-    );
-  }
-}
+    return MusicService.search(params, user?.id);
+  },
+);

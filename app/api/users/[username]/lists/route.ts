@@ -1,39 +1,32 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
 import { db } from "@/lib/db";
 import { userProfile } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { ListService } from "@/lib/services/list";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ username: string }> },
-) {
-  try {
-    const { username } = await params;
-
+export const GET = route(
+  {
+    label: "GET /api/users/[username]/lists",
+    auth: "public", // public profile
+    params: z.object({ username: z.string() }),
+    query: z.object({ slug: z.string().optional() }),
+    failure: "Failed to fetch lists",
+  },
+  async ({ params: { username }, query: { slug } }) => {
     // Find user by display name
-    const profileResult = await db
-      .select()
-      .from(userProfile)
-      .where(eq(userProfile.displayName, username))
-      .limit(1);
+    const profileResult = await db.select().from(userProfile).where(eq(userProfile.displayName, username)).limit(1);
     const profile = profileResult[0];
 
-    if (!profile) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    const slug = request.nextUrl.searchParams.get("slug");
+    if (!profile) throw new ApiError(404, "User not found");
 
     // If slug is provided, return a single list with songs
     if (slug) {
       const list = await ListService.getListBySlug(profile.userId, slug);
 
-      if (!list || !list.isPublic) {
-        return NextResponse.json({ error: "List not found" }, { status: 404 });
-      }
+      if (!list || !list.isPublic) throw new ApiError(404, "List not found");
 
-      return NextResponse.json({
+      return {
         id: list.id,
         name: list.name,
         slug: list.slug,
@@ -58,27 +51,19 @@ export async function GET(
             vocals: item.song.diffVocals ?? null,
           },
         })),
-      });
+      };
     }
 
     const lists = await ListService.getPublicLists(profile.userId);
 
-    return NextResponse.json(
-      lists.map((list) => ({
-        id: list.id,
-        name: list.name,
-        slug: list.slug,
-        isFavorites: list.isFavorites,
-        itemCount: list.itemCount,
-        createdAt: list.createdAt,
-        updatedAt: list.updatedAt,
-      })),
-    );
-  } catch (error) {
-    console.error("Error fetching user lists:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch lists" },
-      { status: 500 },
-    );
-  }
-}
+    return lists.map((list) => ({
+      id: list.id,
+      name: list.name,
+      slug: list.slug,
+      isFavorites: list.isFavorites,
+      itemCount: list.itemCount,
+      createdAt: list.createdAt,
+      updatedAt: list.updatedAt,
+    }));
+  },
+);

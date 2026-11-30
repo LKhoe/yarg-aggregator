@@ -1,29 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
 import { ListService } from "@/lib/services/list";
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; songId: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
+export const DELETE = route(
+  {
+    label: "DELETE /api/lists/[id]/songs/[songId]",
+    auth: "user",
+    params: z.object({ id: z.string(), songId: z.string() }),
+    failure: "Failed to remove song from list",
+  },
+  async ({ user, params: { id: listId, songId } }) => {
+    const success = await ListService.removeSongFromList(listId, songId, user.id);
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+    if (!success) throw new ApiError(404, "List not found");
 
-  try {
-    const { id: listId, songId } = await params;
-
-    const success = await ListService.removeSongFromList(listId, songId, authUser.id);
-
-    if (!success) {
-      return NextResponse.json({ error: "List not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error removing song from list:", error);
-    return NextResponse.json({ error: "Failed to remove song from list" }, { status: 500 });
-  }
-}
+    return { success: true };
+  },
+);
