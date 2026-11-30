@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { Suspense, useState, useRef, useCallback } from "react";
 import { useTranslations } from "@/hooks/use-translations";
 import dynamic from "next/dynamic";
 import type { ProviderMusic } from "@/types";
@@ -81,11 +81,16 @@ export default function HomePage() {
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
             <div className="space-y-6">
               <Hero totalSongs={totalSongs} />
-              <MusicTable
-                onTotalChange={setTotalSongs}
-                onSongSelect={handleSongSelect}
-                externalFilter={externalFilter}
-              />
+              {/* MusicTable reads the URL (useSearchParams), which needs a Suspense boundary */}
+              <Suspense
+                fallback={<div className="animate-pulse bg-muted h-96 rounded-lg" />}
+              >
+                <MusicTable
+                  onTotalChange={setTotalSongs}
+                  onSongSelect={handleSongSelect}
+                  externalFilter={externalFilter}
+                />
+              </Suspense>
             </div>
 
             <aside
