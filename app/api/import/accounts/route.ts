@@ -1,47 +1,39 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { route } from "@/lib/api/route";
 import {
   getLinkedAccount,
   hasRequiredScopes,
 } from "@/lib/services/platform-auth";
+import {
+  SOURCE_IDS,
+  getPlaylistSource,
+} from "@/services/platforms/playlist-sources";
 
-const PROVIDERS = ["spotify", "google", "apple", "lastfm"] as const;
-
-export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const accounts = await Promise.all(
-      PROVIDERS.map(async (providerId) => {
-        const acc = await getLinkedAccount(authUser.id, providerId);
-
-        if (providerId === "lastfm") {
-          return {
-            provider: providerId,
-            linked: !!acc,
-            hasScopes: true,
-            username: acc?.accountId ?? null,
-          };
-        }
-
+/** Per platform: whether the user linked it, plus the capabilities the dialog renders it by. */
+export const GET = route(
+  {
+    label: "GET /api/import/accounts",
+    auth: "user",
+    failure: "Failed to fetch accounts",
+  },
+  async ({ user }) =>
+    Promise.all(
+      SOURCE_IDS.map(async (provider) => {
+        const { capabilities } = getPlaylistSource(provider);
+        const acc = await getLinkedAccount(user.id, provider);
         return {
-          provider: providerId,
+          provider,
           linked: !!acc,
-          hasScopes: acc ? hasRequiredScopes(acc.scope, providerId) : false,
-          username: null,
+          // Username-only platforms need no scopes
+          hasScopes: capabilities.needsUsername
+            ? true
+            : acc
+              ? hasRequiredScopes(acc.scope, provider)
+              : false,
+          username: capabilities.needsUsername
+            ? (acc?.accountId ?? null)
+            : null,
+          ...capabilities,
         };
       }),
-    );
-
-    return NextResponse.json(accounts);
-  } catch (error) {
-    console.error("Error fetching import accounts:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch accounts" },
-      { status: 500 },
-    );
-  }
-}
+    ),
+);
