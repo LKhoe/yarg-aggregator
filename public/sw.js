@@ -71,7 +71,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for navigation/pages
+  // Network-first for pages and RSC payloads. They are rendered in the locale
+  // from the preferred-locale cookie, so a cached copy (stale-while-revalidate)
+  // would undo a language change. The cache is only an offline fallback.
+  const isPage =
+    request.mode === 'navigate' ||
+    request.headers.has('RSC') ||
+    url.searchParams.has('_rsc');
+  if (isPage) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) => cached || caches.match('/'))
+            .then((cached) => cached || Response.error())
+        )
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for other same-origin GETs (manifest, etc.)
   event.respondWith(
     caches.match(request).then((cached) => {
       const network = fetch(request).then((response) => {

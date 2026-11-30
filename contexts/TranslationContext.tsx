@@ -6,10 +6,20 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
+import {
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE,
+  isSupportedLocale,
+  type Locale,
+} from "@/lib/i18n-locales";
 
-const translations = {
+type Messages = Record<string, unknown>;
+
+const loaders: Record<Locale, () => Promise<Messages>> = {
   en: () => import("../messages/en.json").then((m) => m.default),
   es: () => import("../messages/es.json").then((m) => m.default),
   fr: () => import("../messages/fr.json").then((m) => m.default),
@@ -25,6 +35,7 @@ interface TranslationContextType {
   t: (key: string, values?: TranslationValues) => string;
   locale: string;
   changeLanguage: (locale: string) => void;
+  /** Always false: messages come from the server on first render. Kept for API compatibility. */
   loading: boolean;
 }
 
@@ -34,56 +45,82 @@ const TranslationContext = createContext<TranslationContextType | undefined>(
 
 interface TranslationProviderProps {
   children: ReactNode;
+  initialLocale: Locale;
+  initialMessages: Messages;
 }
 
-export function TranslationProvider({ children }: TranslationProviderProps) {
-  const [locale, setLocale] = useState("en");
-  const [messages, setMessages] = useState<Record<string, unknown>>({});
-  const [loading, setLoading] = useState(true);
+function hasLocaleCookie(): boolean {
+  return document.cookie
+    .split("; ")
+    .some((c) => c.startsWith(`${LOCALE_COOKIE}=`));
+}
 
-  const loadTranslations = useCallback(async (targetLocale: string) => {
-    setLoading(true);
-    try {
-      if (targetLocale in translations) {
-        const translationsData =
-          await translations[targetLocale as keyof typeof translations]();
-        setMessages(translationsData);
-        setLocale(targetLocale);
-        // Only set localStorage on client side
-        if (typeof window !== "undefined") {
-          localStorage.setItem("preferred-locale", targetLocale);
-        }
-      } else {
-        // Fallback to English if locale not found
-        const fallbackTranslations = await translations.en();
-        setMessages(fallbackTranslations);
-        setLocale("en");
+function writeLocaleCookie(locale: Locale) {
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax`;
+}
+
+function readStoredLocale(): Locale | null {
+  try {
+    const stored = localStorage.getItem(LOCALE_COOKIE);
+    return isSupportedLocale(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeLocale(locale: Locale) {
+  try {
+    localStorage.setItem(LOCALE_COOKIE, locale);
+  } catch {
+    // storage unavailable (private mode); the cookie is the source of truth
+  }
+}
+
+export function TranslationProvider({
+  children,
+  initialLocale,
+  initialMessages,
+}: TranslationProviderProps) {
+  const router = useRouter();
+  const [locale, setLocale] = useState<Locale>(initialLocale);
+  const [messages, setMessages] = useState<Messages>(initialMessages);
+  const requestId = useRef(0);
+
+  const applyLocale = useCallback(
+    async (target: Locale) => {
+      const id = ++requestId.current;
+      writeLocaleCookie(target);
+      storeLocale(target);
+      try {
+        const next = await loaders[target]();
+        if (id !== requestId.current) return;
+        setMessages(next);
+        setLocale(target);
+      } catch (error) {
+        console.error("Failed to load translations:", error);
       }
-    } catch (error) {
-      console.error("Failed to load translations:", error);
-      // Fallback to English
-      const fallbackTranslations = await translations.en();
-      setMessages(fallbackTranslations);
-    } finally {
-      setLoading(false);
+      // Re-render server components and <html lang> in the new locale
+      router.refresh();
+    },
+    [router],
+  );
+
+  // Migration: a choice kept only in localStorage (before the cookie existed) wins once.
+  // The old provider also stored its auto-detected fallback, which was "en" for every
+  // pt-BR browser (it matched only the bare "pt"), so a stored "en" is not trusted as a
+  // choice: the server's Accept-Language match stands and the user can still pick English.
+  useEffect(() => {
+    if (hasLocaleCookie()) return;
+    const stored = readStoredLocale();
+    if (stored && stored !== "en" && stored !== initialLocale) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off migration of the stored choice on mount
+      void applyLocale(stored);
     }
-  }, []);
+  }, [initialLocale, applyLocale]);
 
   useEffect(() => {
-    // Start loading immediately, but don't await
-    const savedLocale =
-      typeof window !== "undefined"
-        ? localStorage.getItem("preferred-locale")
-        : null;
-    const browserLocale =
-      typeof window !== "undefined" ? navigator.language.split("-")[0] : "en";
-    const finalLocale =
-      savedLocale || (browserLocale in translations ? browserLocale : "en");
-
-    // Don't block on translation loading
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- data loaded on mount/change; the loader's synchronous loading flag is intentional
-    loadTranslations(finalLocale);
-  }, [loadTranslations]);
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const t = (key: string, values?: TranslationValues): string => {
     const keys = key.split(".");
@@ -110,10 +147,10 @@ export function TranslationProvider({ children }: TranslationProviderProps) {
   };
 
   const changeLanguage = (newLocale: string) => {
-    loadTranslations(newLocale);
+    if (isSupportedLocale(newLocale)) void applyLocale(newLocale);
   };
 
-  const value = { t, locale, changeLanguage, loading };
+  const value = { t, locale, changeLanguage, loading: false };
 
   return (
     <TranslationContext.Provider value={value}>

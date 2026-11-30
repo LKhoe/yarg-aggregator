@@ -1,7 +1,7 @@
 "use client";
 
 import { useReducer, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/hooks/use-translations";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Collapsible,
@@ -53,7 +53,7 @@ function reducer(state: State, action: Action): State {
 }
 
 export default function SongLyrics({ songName, artistName }: SongLyricsProps) {
-  const t = useTranslations("songLyrics");
+  const { t } = useTranslations();
   const { isAuthenticated } = useAuth();
   const [state, dispatch] = useReducer(reducer, initialState);
   const { open, lyrics, source, loading, error, fetched } = state;
@@ -70,14 +70,14 @@ export default function SongLyrics({ songName, artistName }: SongLyricsProps) {
       const res = await fetch(`/api/music/lyrics?${params}`);
 
       if (!res.ok) {
-        dispatch({ type: "fetch_error", payload: t("notFound") });
+        dispatch({ type: "fetch_error", payload: t("songLyrics.notFound") });
         return;
       }
 
       const json = await res.json();
       dispatch({ type: "fetch_success", payload: { lyrics: json.lyrics, source: json.source } });
     } catch {
-      dispatch({ type: "fetch_error", payload: t("fetchError") });
+      dispatch({ type: "fetch_error", payload: t("songLyrics.fetchError") });
     }
   }, [songName, artistName, fetched, t]);
 
@@ -99,7 +99,7 @@ export default function SongLyrics({ songName, artistName }: SongLyricsProps) {
         <ChevronRight
           className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`}
         />
-        {t("title")}
+        {t("songLyrics.title")}
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="mt-2">
@@ -120,7 +120,7 @@ export default function SongLyrics({ songName, artistName }: SongLyricsProps) {
               </div>
               {source && (
                 <p className="text-[10px] text-muted-foreground mt-1.5">
-                  {t("source", { source })}
+                  {t("songLyrics.source", { source })}
                 </p>
               )}
             </>

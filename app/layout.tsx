@@ -2,19 +2,13 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { NextIntlClientProvider } from "next-intl";
 import { TranslationProvider } from "@/contexts/TranslationContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { Metrics } from "@/app/components/Metrics";
 import { getMessages, getLocale } from "next-intl/server";
-import { cache } from "react";
+import type { Locale } from "@/lib/i18n-locales";
 import "./globals.css";
-
-// Cache the getMessages function for per-request deduplication
-const getCachedMessages = cache(async () => {
-  return await getMessages();
-});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -63,7 +57,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const messages = await getCachedMessages();
+  const messages = await getMessages();
   const locale = await getLocale();
 
   return (
@@ -79,7 +73,6 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <NextIntlClientProvider messages={messages}>
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -87,11 +80,15 @@ export default async function RootLayout({
             disableTransitionOnChange
           >
             <AuthProvider>
-              <TranslationProvider>{children}</TranslationProvider>
+              <TranslationProvider
+                initialLocale={locale as Locale}
+                initialMessages={messages as Record<string, unknown>}
+              >
+                {children}
+              </TranslationProvider>
             </AuthProvider>
             <Toaster />
           </ThemeProvider>
-        </NextIntlClientProvider>
         <ServiceWorkerRegistration />
         <Metrics />
       </body>
