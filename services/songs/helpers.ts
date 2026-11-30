@@ -4,27 +4,8 @@ import { song, artist, album, genre, downloadUrl, nameAlias } from "@/lib/db/sch
 import { and, eq, inArray, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import type { Song, NewSong } from "@/lib/db/schema";
-import { normalizeBase } from "./normalize";
+import { songKey } from "./normalize";
 import { canonicalName, nameKey } from "@/services/names/name-key";
-
-export { normalizeBase };
-
-// =============================================================================
-// Normalization & Key Generation
-// =============================================================================
-
-const FEAT_REGEX = /\b(feat|ft|featuring|with)\b.*$/i;
-const VERSION_REGEX =
-  /\b(remix|edit|live|radio edit|extended|mix|version)\b.*$/i;
-
-/** Key normalisation used for song identity: also drops "feat." and version suffixes */
-export function normalizeText(text: string): string {
-  return normalizeBase(text.replace(FEAT_REGEX, "").replace(VERSION_REGEX, ""));
-}
-
-export function normalizedSongKey(title: string, artist: string): string {
-  return `${normalizeText(title)}|${normalizeText(artist)}`;
-}
 
 // =============================================================================
 // Instrument Counting Utilities
@@ -76,11 +57,29 @@ export type SongWithKey = ProviderMusic & { key: string };
 // Step 1: Normalize Songs & Add Keys
 // =============================================================================
 
-export function normalizeProviderSongs(songs: ProviderMusic[]): SongWithKey[] {
+/**
+ * Adds the song key. `artistAliases` (alias key → target name, from `fetchArtistAliases`) makes a
+ * merged spelling ("Mot�rhead") key like its target, matching the keys the boot-time re-key stores.
+ */
+export function normalizeProviderSongs(
+  songs: ProviderMusic[],
+  artistAliases: Map<string, string> = new Map(),
+): SongWithKey[] {
   return songs.map((s) => ({
     ...s,
-    key: normalizedSongKey(s.name, s.artist),
+    key: songKey(s.name, artistAliases.get(nameKey(s.artist)) ?? s.artist),
   }));
+}
+
+/** Artist aliases (alias key → target name) for these songs' artists. */
+export async function fetchArtistAliases(songs: ProviderMusic[]): Promise<Map<string, string>> {
+  const keys = [...new Set(songs.map((s) => nameKey(s.artist)))];
+  if (keys.length === 0) return new Map();
+  const rows = await db
+    .select({ aliasKey: nameAlias.aliasKey, targetName: nameAlias.targetName })
+    .from(nameAlias)
+    .where(and(eq(nameAlias.kind, "artist"), inArray(nameAlias.aliasKey, keys)));
+  return new Map(rows.map((r) => [r.aliasKey, r.targetName]));
 }
 
 // =============================================================================

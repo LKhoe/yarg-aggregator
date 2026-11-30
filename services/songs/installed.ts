@@ -10,6 +10,7 @@ import type {
 } from "./serialization";
 import {
   normalizeProviderSongs,
+  fetchArtistAliases,
   deduplicateSongs,
   fetchExistingSongs,
   resolveMetadata,
@@ -199,7 +200,10 @@ export async function processSerializedInstalledSongs(
     .filter((s): s is ProviderMusic => s !== null);
 
   // Step 2: Normalize and deduplicate
-  const songsWithKeysRaw = normalizeProviderSongs(providerSongs);
+  const songsWithKeysRaw = normalizeProviderSongs(
+    providerSongs,
+    await fetchArtistAliases(providerSongs),
+  );
   const songsWithKeys = deduplicateSongs(songsWithKeysRaw);
   const keys = songsWithKeys.map((s) => s.key);
 

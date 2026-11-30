@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import {
   normalizeProviderSongs,
+  fetchArtistAliases,
   deduplicateSongs,
   fetchExistingSongs,
   resolveMetadata,
@@ -15,8 +16,7 @@ import {
 } from "./helpers";
 import type { NewSong } from "@/lib/db/schema";
 
-// Re-export helpers for backwards compatibility
-export { normalizedSongKey, normalizeText } from "./helpers";
+export { songKey } from "./normalize";
 
 interface ProcessingStats {
   updated: number;
@@ -115,7 +115,7 @@ async function saveSongsInBatches(
 
   // 1. Normalize and deduplicate songs within the batch
   if (onPhaseChange) onPhaseChange("Deduplicating songs");
-  const songsWithKeysRaw = normalizeProviderSongs(songs);
+  const songsWithKeysRaw = normalizeProviderSongs(songs, await fetchArtistAliases(songs));
 
   // Filter out songs with less than 4 instruments
   const songsWithInstruments = songsWithKeysRaw.filter((s) => {
