@@ -33,6 +33,8 @@ describe("declared policies", () => {
   it.each([
     ["admin/users", "GET", { role: "admin" }, null],
     ["admin/installations/[id]", "DELETE", { role: "admin" }, null],
+    ["admin/names", "GET", { role: "admin" }, null],
+    ["admin/names", "POST", { role: "admin" }, null],
     ["providers", "POST", { role: "moderator" }, null],
     ["providers/events", "GET", { role: "moderator" }, null],
     ["lists", "POST", "user", null],

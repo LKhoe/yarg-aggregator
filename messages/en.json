@@ -543,6 +543,27 @@
     "explore": {
       "title": "Explore (preview)",
       "description": "Spotify-style home page with playlists and shelves by genre, artist and decade."
+    },
+    "names": {
+      "title": "Duplicate names",
+      "description": "Review artists, albums and genres that may be the same but were not merged automatically.",
+      "kind": {
+        "artist": "Artists",
+        "album": "Albums",
+        "genre": "Genres"
+      },
+      "reasonCollab": "Collaboration spelling",
+      "reasonLossy": "Lost characters",
+      "include": "Include {name}",
+      "songs": "{count} songs",
+      "hint": "Choose the spelling to keep (radio) and the entries to merge into it.",
+      "merge": "Merge",
+      "ignore": "Not the same",
+      "merged": "Merged.",
+      "ignored": "Suggestion dismissed.",
+      "error": "Could not update names.",
+      "empty": "No suggestions to review.",
+      "count": "{count} suggestions"
     }
   },
   "songLyrics": {

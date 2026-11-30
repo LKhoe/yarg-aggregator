@@ -543,6 +543,27 @@
     "explore": {
       "title": "探す（プレビュー）",
       "description": "Spotify 風のホーム。プレイリストとジャンル・アーティスト・年代別の棚。"
+    },
+    "names": {
+      "title": "重複した名前",
+      "description": "自動では統合されなかった、同一の可能性があるアーティスト・アルバム・ジャンルを確認します。",
+      "kind": {
+        "artist": "アーティスト",
+        "album": "アルバム",
+        "genre": "ジャンル"
+      },
+      "reasonCollab": "コラボ表記の違い",
+      "reasonLossy": "文字化け",
+      "include": "{name} を含める",
+      "songs": "{count} 曲",
+      "hint": "残す表記（ラジオボタン）と、統合する項目を選んでください。",
+      "merge": "統合",
+      "ignore": "別物",
+      "merged": "統合しました。",
+      "ignored": "提案を却下しました。",
+      "error": "名前を更新できませんでした。",
+      "empty": "確認する提案はありません。",
+      "count": "{count} 件の提案"
     }
   },
   "songLyrics": {

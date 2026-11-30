@@ -543,6 +543,27 @@
     "explore": {
       "title": "Explorar (prévia)",
       "description": "Página inicial no estilo Spotify, com playlists e prateleiras por gênero, artista e década."
+    },
+    "names": {
+      "title": "Nomes duplicados",
+      "description": "Revise artistas, álbuns e gêneros que podem ser o mesmo, mas não foram fundidos automaticamente.",
+      "kind": {
+        "artist": "Artistas",
+        "album": "Álbuns",
+        "genre": "Gêneros"
+      },
+      "reasonCollab": "Grafia de colaboração",
+      "reasonLossy": "Caracteres perdidos",
+      "include": "Incluir {name}",
+      "songs": "{count} músicas",
+      "hint": "Escolha a grafia a manter (opção) e as entradas que serão fundidas nela.",
+      "merge": "Fundir",
+      "ignore": "Não são iguais",
+      "merged": "Fundido.",
+      "ignored": "Sugestão descartada.",
+      "error": "Não foi possível atualizar os nomes.",
+      "empty": "Nenhuma sugestão para revisar.",
+      "count": "{count} sugestões"
     }
   },
   "songLyrics": {
