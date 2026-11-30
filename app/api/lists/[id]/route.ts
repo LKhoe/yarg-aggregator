@@ -1,22 +1,16 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
+import { idParams } from "@/lib/api/schemas";
 import { ListService } from "@/lib/services/list";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
-  const { id: listId } = await params;
+export const GET = route(
+  { label: "GET /api/lists/[id]", auth: "optional", params: idParams, failure: "Failed to fetch list" },
+  async ({ user, params: { id: listId } }) => {
+    const list = await ListService.getListById(listId, user?.id);
 
-  try {
-    const list = await ListService.getListById(listId, authUser?.id);
+    if (!list) throw new ApiError(404, "List not found");
 
-    if (!list) {
-      return NextResponse.json({ error: "List not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({
+    return {
       id: list.id,
       name: list.name,
       slug: list.slug,
@@ -44,51 +38,29 @@ export async function GET(
           },
         },
       })),
-    });
-  } catch (error) {
-    console.error("Error fetching list:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch list" },
-      { status: 500 },
-    );
-  }
-}
+    };
+  },
+);
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
+const NAME_ERROR = "Name must be between 1 and 50 characters";
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const PATCH = route(
+  {
+    label: "PATCH /api/lists/[id]",
+    auth: "user",
+    params: idParams,
+    body: z.object({
+      name: z.string({ error: NAME_ERROR }).min(1, NAME_ERROR).max(50, NAME_ERROR).optional(),
+      isPublic: z.boolean().optional(),
+    }),
+    failure: "Failed to update list",
+  },
+  async ({ user, params: { id: listId }, body }) => {
+    const updated = await ListService.updateList(listId, user.id, body);
 
-  try {
-    const { id: listId } = await params;
-    const body = await request.json();
-    const { name, isPublic } = body;
+    if (!updated) throw new ApiError(404, "List not found");
 
-    if (
-      name !== undefined &&
-      (typeof name !== "string" || name.length < 1 || name.length > 50)
-    ) {
-      return NextResponse.json(
-        { error: "Name must be between 1 and 50 characters" },
-        { status: 400 },
-      );
-    }
-
-    const updated = await ListService.updateList(listId, authUser.id, {
-      name,
-      isPublic,
-    });
-
-    if (!updated) {
-      return NextResponse.json({ error: "List not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({
+    return {
       id: updated.id,
       name: updated.name,
       slug: updated.slug,
@@ -96,44 +68,17 @@ export async function PATCH(
       isPublic: updated.isPublic,
       createdAt: updated.createdAt,
       updatedAt: updated.updatedAt,
-    });
-  } catch (error) {
-    console.error("Error updating list:", error);
-    return NextResponse.json(
-      { error: "Failed to update list" },
-      { status: 500 },
-    );
-  }
-}
+    };
+  },
+);
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
+export const DELETE = route(
+  { label: "DELETE /api/lists/[id]", auth: "user", params: idParams, failure: "Failed to delete list" },
+  async ({ user, params: { id: listId } }) => {
+    const success = await ListService.deleteList(listId, user.id);
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+    if (!success) throw new ApiError(404, "List not found or cannot be deleted");
 
-  try {
-    const { id: listId } = await params;
-
-    const success = await ListService.deleteList(listId, authUser.id);
-
-    if (!success) {
-      return NextResponse.json(
-        { error: "List not found or cannot be deleted" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Error deleting list:", error);
-    return NextResponse.json(
-      { error: "Failed to delete list" },
-      { status: 500 },
-    );
-  }
-}
+    return { success: true };
+  },
+);

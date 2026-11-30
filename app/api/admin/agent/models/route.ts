@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import { withAuth } from "@/lib/middleware/auth";
+import { route, ApiError } from "@/lib/api/route";
 import { isLLMConfigured, listLLMTiers, type LLMTier } from "@/lib/services/llm";
 
 export type AgentModel = {
@@ -15,22 +14,14 @@ const LABELS: Record<LLMTier, string> = {
   hard: "Hard (best, pricier)",
 };
 
-export const GET = withAuth(
-  async () => {
-    if (!isLLMConfigured()) {
-      return NextResponse.json(
-        { error: "LLM_BASE_URL / LLM_API_KEY are not configured" },
-        { status: 503 },
-      );
-    }
+export const GET = route({ label: "GET /api/admin/agent/models", auth: { role: "admin" } }, async () => {
+  if (!isLLMConfigured()) throw new ApiError(503, "LLM_BASE_URL / LLM_API_KEY are not configured");
 
-    const tiers = await listLLMTiers();
-    const models: AgentModel[] = ORDER.flatMap((id) => {
-      const tier = tiers.find((t) => t.id === id);
-      return tier ? [{ id, name: `${LABELS[id]} · ${tier.models[0] ?? tier.fallback ?? ""}` }] : [];
-    });
+  const tiers = await listLLMTiers();
+  const models: AgentModel[] = ORDER.flatMap((id) => {
+    const tier = tiers.find((t) => t.id === id);
+    return tier ? [{ id, name: `${LABELS[id]} · ${tier.models[0] ?? tier.fallback ?? ""}` }] : [];
+  });
 
-    return NextResponse.json({ models });
-  },
-  { requiredRole: "admin" },
-);
+  return { models };
+});

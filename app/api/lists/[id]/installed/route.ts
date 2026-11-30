@@ -1,41 +1,29 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
+import { idParams } from "@/lib/api/schemas";
 import { db } from "@/lib/db";
 import { songList, songListItem, installationSong } from "@/lib/db/schema";
 import { eq, and, inArray, or } from "drizzle-orm";
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const authUser = await getAuthenticatedUser(request);
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const GET = route(
+  {
+    label: "GET /api/lists/[id]/installed",
+    auth: "user",
+    params: idParams,
+    query: z.object({ installationId: z.string().optional() }),
+    failure: "Failed to check installed songs",
+  },
+  async ({ user, params: { id: listId }, query: { installationId } }) => {
+    if (!installationId) return { installedSongIds: [] };
 
-  const { id: listId } = await params;
-  const installationId = request.nextUrl.searchParams.get("installationId");
-
-  if (!installationId) {
-    return NextResponse.json({ installedSongIds: [] });
-  }
-
-  try {
     // Verify the list is accessible (owned by user or public)
     const listResult = await db
       .select({ id: songList.id })
       .from(songList)
-      .where(
-        and(
-          eq(songList.id, listId),
-          or(eq(songList.userId, authUser.id), eq(songList.isPublic, true)),
-        ),
-      )
+      .where(and(eq(songList.id, listId), or(eq(songList.userId, user.id), eq(songList.isPublic, true))))
       .limit(1);
 
-    if (!listResult[0]) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
+    if (!listResult[0]) throw new ApiError(404, "Not found");
 
     // Get all song IDs from the list
     const items = await db
@@ -44,25 +32,14 @@ export async function GET(
       .where(eq(songListItem.listId, listId));
 
     const songIds = items.map((i) => i.songId);
-
-    if (songIds.length === 0) {
-      return NextResponse.json({ installedSongIds: [] });
-    }
+    if (songIds.length === 0) return { installedSongIds: [] };
 
     // Check which song IDs are installed in the given installation
     const installed = await db
       .select({ songId: installationSong.songId })
       .from(installationSong)
-      .where(
-        and(
-          eq(installationSong.installationId, installationId),
-          inArray(installationSong.songId, songIds),
-        ),
-      );
+      .where(and(eq(installationSong.installationId, installationId), inArray(installationSong.songId, songIds)));
 
-    return NextResponse.json({ installedSongIds: installed.map((i) => i.songId) });
-  } catch (error) {
-    console.error("Error checking installed songs:", error);
-    return NextResponse.json({ error: "Failed to check installed songs" }, { status: 500 });
-  }
-}
+    return { installedSongIds: installed.map((i) => i.songId) };
+  },
+);

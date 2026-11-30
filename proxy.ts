@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authRateLimit } from "@/lib/services/rate-limit";
+import { getClientIp, RATE_LIMIT_POLICIES, rateLimit, tooManyRequests } from "@/lib/services/rate-limit";
 
 export async function proxy(request: NextRequest) {
   // Rate limit auth sign-in endpoints to prevent brute force
@@ -7,16 +7,8 @@ export async function proxy(request: NextRequest) {
     request.method === "POST" &&
     request.nextUrl.pathname.startsWith("/api/auth/sign-in")
   ) {
-    const rl = await authRateLimit(request);
-    if (rl.blocked) {
-      return NextResponse.json(
-        { error: "Too many login attempts. Please try again later." },
-        {
-          status: 429,
-          headers: rl.retryAfter ? { "Retry-After": String(rl.retryAfter) } : undefined,
-        },
-      );
-    }
+    const rl = await rateLimit(RATE_LIMIT_POLICIES.auth, getClientIp(request));
+    if (!rl.ok) return tooManyRequests(rl.retryAfter, "Too many login attempts. Please try again later.");
   }
 
   const response = NextResponse.next();

@@ -1,120 +1,66 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { route, ApiError } from "@/lib/api/route";
+import { providerSource } from "@/lib/api/schemas";
 import { ProviderService } from "@/lib/services/provider";
 import { providerQueue } from "@/lib/queue";
-import { getAuthenticatedUser, hasPermission } from "@/lib/middleware/auth";
 import { getRunControl } from "@/services/providers/run-control-instance";
-import { isProviderSource, type ProviderSource } from "@/types";
-
-const INVALID_SOURCE = "Invalid source. Must be enchor or rhythmverse";
-
-async function authorize(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!hasPermission(authUser.profile.role, "moderator")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-  return null;
-}
 
 /**
  * Start a fetch.
  *   { source, mode?: "incremental" | "full" }   new run
  *   { source, action: "retry_gaps" }             re-fetch the failed pages of the latest run
  */
-export async function POST(request: NextRequest) {
-  const denied = await authorize(request);
-  if (denied) return denied;
-
-  try {
-    const body = await request.json();
-    const source = body.source as ProviderSource;
-    const action = body.action === "retry_gaps" ? "retry_gaps" : "fetch";
-    const mode = body.mode === "full" ? "full" : "incremental";
-
-    if (!isProviderSource(source)) {
-      return NextResponse.json({ error: INVALID_SOURCE }, { status: 400 });
-    }
-
+export const POST = route(
+  {
+    label: "POST /api/providers",
+    auth: { role: "moderator" },
+    body: z.object({
+      source: providerSource,
+      // Anything else than the exact values falls back to the default
+      action: z.unknown().transform((a) => (a === "retry_gaps" ? ("retry_gaps" as const) : ("fetch" as const))),
+      mode: z.unknown().transform((m) => (m === "full" ? ("full" as const) : ("incremental" as const))),
+    }),
+    failure: "Failed to start provider",
+  },
+  async ({ body: { source, action, mode } }) => {
     const result = await getRunControl().start(source, action, mode, (job) =>
       providerQueue.add(`${action}-${source}`, job, { removeOnComplete: true, removeOnFail: 50 }),
     );
     if (!result.ok) {
-      return result.reason === "already_running"
-        ? NextResponse.json({ error: `Provider is already running for ${source}` }, { status: 409 })
-        : NextResponse.json(
-            { error: "The latest run has no failed pages to retry" },
-            { status: 400 },
-          );
+      throw result.reason === "already_running"
+        ? new ApiError(409, `Provider is already running for ${source}`)
+        : new ApiError(400, "The latest run has no failed pages to retry");
     }
-    return NextResponse.json({
-      success: true,
-      runId: result.runId,
-      message: "Provider fetch started",
-    });
-  } catch (error) {
-    console.error("Error starting provider:", error);
-    return NextResponse.json(
-      { error: "Failed to start provider" },
-      { status: 500 },
-    );
-  }
-}
+    return { success: true, runId: result.runId, message: "Provider fetch started" };
+  },
+);
 
 /** Ask the running (or queued) fetch of a source to stop; it stops between requests */
-export async function DELETE(request: NextRequest) {
-  const denied = await authorize(request);
-  if (denied) return denied;
-
-  try {
-    const body = await request.json();
-    const source = body.source as ProviderSource;
-
-    if (!isProviderSource(source)) {
-      return NextResponse.json({ error: INVALID_SOURCE }, { status: 400 });
-    }
-
+export const DELETE = route(
+  {
+    label: "DELETE /api/providers",
+    auth: { role: "moderator" },
+    body: z.object({ source: providerSource }),
+    failure: "Failed to stop provider",
+  },
+  async ({ body: { source } }) => {
     const result = await getRunControl().stop(source);
-    if (!result.ok) {
-      return NextResponse.json(
-        { error: `Provider is not running for ${source}` },
-        { status: 400 },
-      );
-    }
+    if (!result.ok) throw new ApiError(400, `Provider is not running for ${source}`);
 
-    return NextResponse.json({
-      success: true,
-      message: `Stopping ${source}; the current request finishes first`,
-    });
-  } catch (error) {
-    console.error("Error stopping provider:", error);
-    return NextResponse.json(
-      { error: "Failed to stop provider" },
-      { status: 500 },
-    );
-  }
-}
+    return { success: true, message: `Stopping ${source}; the current request finishes first` };
+  },
+);
 
-export async function GET(request: NextRequest) {
-  const denied = await authorize(request);
-  if (denied) return denied;
-
-  try {
+export const GET = route(
+  { label: "GET /api/providers", auth: { role: "moderator" }, failure: "Failed to get provider status" },
+  async () => {
     const control = getRunControl();
     const providers = await ProviderService.getAll();
-    const enriched = await Promise.all(
+    return Promise.all(
       providers.map(async (provider) => ({
         ...provider,
         ...(await control.status(provider.name)),
       })),
     );
-    return NextResponse.json(enriched);
-  } catch (error) {
-    console.error("Error getting provider status:", error);
-    return NextResponse.json(
-      { error: "Failed to get provider status" },
-      { status: 500 },
-    );
-  }
-}
+  },
+);

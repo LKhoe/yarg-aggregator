@@ -1,31 +1,29 @@
-import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { desc, eq } from "drizzle-orm";
-import { getAuthenticatedUser, hasPermission } from "@/lib/middleware/auth";
+import { route } from "@/lib/api/route";
+import { providerSource } from "@/lib/api/schemas";
 import { db } from "@/lib/db";
 import { providerFetchRun } from "@/lib/db/schema";
-import { isProviderSource, type FetchRunSummary, type ProviderSource } from "@/types";
+import type { FetchRunSummary } from "@/types";
 
 /** Recent fetch runs of a source: GET /api/providers/runs?source=enchor&limit=10 */
-export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!hasPermission(authUser.profile.role, "moderator")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const source = request.nextUrl.searchParams.get("source") as ProviderSource | null;
-  if (!isProviderSource(source)) {
-    return NextResponse.json(
-      { error: "Invalid source. Must be enchor or rhythmverse" },
-      { status: 400 },
-    );
-  }
-  const limitParam = Number(request.nextUrl.searchParams.get("limit"));
-  const limit = Number.isFinite(limitParam) && limitParam > 0 ? Math.min(50, limitParam) : 10;
-
-  try {
+export const GET = route(
+  {
+    label: "GET /api/providers/runs",
+    auth: { role: "moderator" },
+    query: z.object({
+      source: providerSource,
+      limit: z
+        .string()
+        .optional()
+        .transform((v) => {
+          const n = Number(v ?? "");
+          return Number.isFinite(n) && n > 0 ? Math.min(50, n) : 10;
+        }),
+    }),
+    failure: "Failed to list fetch runs",
+  },
+  async ({ query: { source, limit } }) => {
     const rows = await db
       .select()
       .from(providerFetchRun)
@@ -49,9 +47,6 @@ export async function GET(request: NextRequest) {
       error: row.error,
     }));
 
-    return NextResponse.json(runs);
-  } catch (error) {
-    console.error("Error listing fetch runs:", error);
-    return NextResponse.json({ error: "Failed to list fetch runs" }, { status: 500 });
-  }
-}
+    return runs;
+  },
+);

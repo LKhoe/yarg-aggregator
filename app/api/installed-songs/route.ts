@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { withAuth } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route } from "@/lib/api/route";
+import { RATE_LIMIT_POLICIES } from "@/lib/services/rate-limit";
 import {
   processSerializedInstalledSongs,
   type InstallationInfo,
   type InstalledSongsStats,
 } from "@/services/songs/installed";
 import { type SerializedSongEntry } from "@/services/songs/serialization";
-import { installedSongsRateLimit } from "@/lib/services/rate-limit";
 
 const MAX_INSTALLATION_NAME_LENGTH = 100;
 const MAX_INSTALLATION_PATH_LENGTH = 500;
@@ -24,87 +24,37 @@ export interface ImportInstalledSongsResponse {
 
 const MAX_SONGS_PER_REQUEST = 10000;
 
-export const POST = withAuth(
-  async (
-    request: NextRequest,
-    { user },
-  ): Promise<NextResponse<ImportInstalledSongsResponse>> => {
-    try {
-      const rl = await installedSongsRateLimit(user.id);
-      if (rl.blocked) {
-        return NextResponse.json(
-          { success: false, error: "Too many requests. Please wait before uploading again." },
-          {
-            status: 429,
-            headers: rl.retryAfter ? { "Retry-After": String(rl.retryAfter) } : undefined,
-          },
-        );
-      }
+const NAME_ERROR = `Installation name must be between 1 and ${MAX_INSTALLATION_NAME_LENGTH} characters`;
+const PATH_ERROR = `Installation path must be at most ${MAX_INSTALLATION_PATH_LENGTH} characters`;
 
-      const body = (await request.json()) as ImportInstalledSongsRequest;
+const body = z.object({
+  installation: z.object(
+    {
+      id: z.string().optional(),
+      name: z
+        .string({ error: NAME_ERROR })
+        .refine((n) => n.trim().length > 0, NAME_ERROR)
+        .refine((n) => n.length <= MAX_INSTALLATION_NAME_LENGTH, NAME_ERROR),
+      path: z.string({ error: PATH_ERROR }).max(MAX_INSTALLATION_PATH_LENGTH, PATH_ERROR).optional(),
+    },
+    { error: NAME_ERROR },
+  ),
+  songs: z
+    .array(z.custom<SerializedSongEntry>(), { error: "Songs must be an array" })
+    .max(MAX_SONGS_PER_REQUEST, `Too many songs. Maximum ${MAX_SONGS_PER_REQUEST} per request.`),
+});
 
-      if (
-        !body.installation ||
-        typeof body.installation.name !== "string" ||
-        body.installation.name.trim().length === 0 ||
-        body.installation.name.length > MAX_INSTALLATION_NAME_LENGTH
-      ) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Installation name must be between 1 and ${MAX_INSTALLATION_NAME_LENGTH} characters`,
-          },
-          { status: 400 },
-        );
-      }
-
-      if (
-        body.installation.path !== undefined &&
-        (typeof body.installation.path !== "string" ||
-          body.installation.path.length > MAX_INSTALLATION_PATH_LENGTH)
-      ) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Installation path must be at most ${MAX_INSTALLATION_PATH_LENGTH} characters`,
-          },
-          { status: 400 },
-        );
-      }
-
-      if (!Array.isArray(body.songs)) {
-        return NextResponse.json(
-          { success: false, error: "Songs must be an array" },
-          { status: 400 },
-        );
-      }
-
-      if (body.songs.length > MAX_SONGS_PER_REQUEST) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Too many songs. Maximum ${MAX_SONGS_PER_REQUEST} per request.`,
-          },
-          { status: 400 },
-        );
-      }
-
-      const stats = await processSerializedInstalledSongs(
-        body.installation,
-        body.songs,
-      );
-
-      return NextResponse.json({
-        success: true,
-        stats,
-      });
-    } catch (error) {
-      console.error("Error importing installed songs:", error);
-      return NextResponse.json(
-        { success: false, error: "Failed to import installed songs" },
-        { status: 500 },
-      );
-    }
+export const POST = route(
+  {
+    label: "POST /api/installed-songs",
+    auth: "user",
+    rateLimit: RATE_LIMIT_POLICIES.installedSongs,
+    rateLimitMessage: "Too many requests. Please wait before uploading again.",
+    body,
+    failure: "Failed to import installed songs",
   },
-  { requiredRole: "user" },
+  async ({ body }): Promise<ImportInstalledSongsResponse> => {
+    const stats = await processSerializedInstalledSongs(body.installation, body.songs);
+    return { success: true, stats };
+  },
 );

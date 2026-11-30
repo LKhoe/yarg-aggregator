@@ -1,46 +1,31 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route } from "@/lib/api/route";
 import { ListService } from "@/lib/services/list";
 import { MAX_LIST_IDS } from "@/lib/validation";
 
-export async function POST(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
+const MIN_COUNT_ERROR = "minCount must be at least 1";
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const body = await request.json();
-    const { myListIds = [], publicListIds = [], minCount = 1, installationId } = body;
-
-    const allListIds = [...myListIds, ...publicListIds];
-
-    if (allListIds.length === 0) {
-      return NextResponse.json({ error: "At least one list is required" }, { status: 400 });
-    }
-
-    if (allListIds.length > MAX_LIST_IDS) {
-      return NextResponse.json(
-        { error: `Too many lists. Maximum ${MAX_LIST_IDS} per request.` },
-        { status: 400 },
-      );
-    }
-
-    if (typeof minCount !== "number" || minCount < 1) {
-      return NextResponse.json({ error: "minCount must be at least 1" }, { status: 400 });
-    }
-
-    const songs = await ListService.getIntersectionSongs(
-      allListIds,
-      minCount,
-      authUser.id,
-      installationId ?? null,
-    );
-
-    return NextResponse.json({ songs, total: songs.length });
-  } catch (error) {
-    console.error("Error computing intersection:", error);
-    return NextResponse.json({ error: "Failed to compute intersection" }, { status: 500 });
-  }
-}
+export const POST = route(
+  {
+    label: "POST /api/intersection",
+    auth: "user",
+    body: z
+      .object({
+        myListIds: z.array(z.string()).default([]),
+        publicListIds: z.array(z.string()).default([]),
+        minCount: z.number({ error: MIN_COUNT_ERROR }).min(1, MIN_COUNT_ERROR).default(1),
+        installationId: z.string().nullish(),
+      })
+      .refine((b) => b.myListIds.length + b.publicListIds.length > 0, "At least one list is required")
+      .refine(
+        (b) => b.myListIds.length + b.publicListIds.length <= MAX_LIST_IDS,
+        `Too many lists. Maximum ${MAX_LIST_IDS} per request.`,
+      ),
+    failure: "Failed to compute intersection",
+  },
+  async ({ user, body }) => {
+    const allListIds = [...body.myListIds, ...body.publicListIds];
+    const songs = await ListService.getIntersectionSongs(allListIds, body.minCount, user.id, body.installationId ?? null);
+    return { songs, total: songs.length };
+  },
+);

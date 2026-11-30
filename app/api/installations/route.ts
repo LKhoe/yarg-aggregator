@@ -1,16 +1,7 @@
-import { NextResponse } from "next/server";
-import { withAuth } from "@/lib/middleware/auth";
+import { route } from "@/lib/api/route";
 import { getAllInstallations } from "@/services/songs/installed";
 
-export const GET = withAuth(async () => {
-  try {
-    const installations = await getAllInstallations();
-    return NextResponse.json({ installations });
-  } catch (error) {
-    console.error("Error fetching installations:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch installations" },
-      { status: 500 },
-    );
-  }
-});
+export const GET = route(
+  { label: "GET /api/installations", auth: "user", failure: "Failed to fetch installations" },
+  async () => ({ installations: await getAllInstallations() }),
+);

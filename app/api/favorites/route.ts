@@ -1,57 +1,32 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/middleware/auth";
+import { z } from "zod";
+import { route } from "@/lib/api/route";
 import { ListService } from "@/lib/services/list";
 
-export async function POST(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
+const SONG_ID_ERROR = "Song ID is required";
+const songId = z.string({ error: SONG_ID_ERROR }).min(1, SONG_ID_ERROR);
 
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const POST = route(
+  {
+    label: "POST /api/favorites",
+    auth: "user",
+    body: z.object({ songId }),
+    failure: "Failed to toggle favorite",
+  },
+  async ({ user, body }) => {
+    const isFavorited = await ListService.toggleFavorite(user.id, body.songId);
+    return { songId: body.songId, isFavorited };
+  },
+);
 
-  try {
-    const body = await request.json();
-    const { songId } = body;
-
-    if (!songId || typeof songId !== "string") {
-      return NextResponse.json({ error: "Song ID is required" }, { status: 400 });
-    }
-
-    const isFavorited = await ListService.toggleFavorite(authUser.id, songId);
-
-    return NextResponse.json({
-      songId,
-      isFavorited,
-    });
-  } catch (error) {
-    console.error("Error toggling favorite:", error);
-    return NextResponse.json({ error: "Failed to toggle favorite" }, { status: 500 });
-  }
-}
-
-export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-
-  if (!authUser) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  try {
-    const { searchParams } = new URL(request.url);
-    const songId = searchParams.get("songId");
-
-    if (!songId) {
-      return NextResponse.json({ error: "Song ID is required" }, { status: 400 });
-    }
-
-    const isFavorited = await ListService.isSongInFavorites(authUser.id, songId);
-
-    return NextResponse.json({
-      songId,
-      isFavorited,
-    });
-  } catch (error) {
-    console.error("Error checking favorite:", error);
-    return NextResponse.json({ error: "Failed to check favorite" }, { status: 500 });
-  }
-}
+export const GET = route(
+  {
+    label: "GET /api/favorites",
+    auth: "user",
+    query: z.object({ songId }),
+    failure: "Failed to check favorite",
+  },
+  async ({ user, query }) => {
+    const isFavorited = await ListService.isSongInFavorites(user.id, query.songId);
+    return { songId: query.songId, isFavorited };
+  },
+);

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { getRedisClient } from "@/lib/redis";
 
 /**
@@ -146,7 +146,7 @@ export function tooManyRequests(retryAfter: number, message = "Too many requests
   );
 }
 
-// --- Deprecated wrappers: kept until the routes move to `rateLimit` + `tooManyRequests`. ---
+// --- Deprecated wrappers: kept for `app/api/admin/agent` and `app/api/import/url` until they move onto the route pipeline. ---
 
 type LegacyResult = { blocked: boolean; retryAfter?: number };
 
@@ -155,19 +155,7 @@ async function legacy(policy: RateLimitPolicy, subject: string): Promise<LegacyR
   return r.ok ? { blocked: false } : { blocked: true, retryAfter: r.retryAfter };
 }
 
-/** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.auth, getClientIp(request))`. */
-export const authRateLimit = (request: NextRequest) => legacy(RATE_LIMIT_POLICIES.auth, getClientIp(request));
 /** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.agent, userId)`. */
 export const agentRateLimit = (userId: string) => legacy(RATE_LIMIT_POLICIES.agent, userId);
-/** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.installedSongs, userId)`. */
-export const installedSongsRateLimit = (userId: string) => legacy(RATE_LIMIT_POLICIES.installedSongs, userId);
-/** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.musicBatch, getClientIp(request))`. */
-export const musicBatchRateLimit = (request: NextRequest) =>
-  legacy(RATE_LIMIT_POLICIES.musicBatch, getClientIp(request));
-/** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.lyrics, userId)`. */
-export const lyricsRateLimit = (userId: string) => legacy(RATE_LIMIT_POLICIES.lyrics, userId);
 /** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.importUrl, userId)`. */
 export const importUrlRateLimit = (userId: string) => legacy(RATE_LIMIT_POLICIES.importUrl, userId);
-/** @deprecated use `rateLimit(RATE_LIMIT_POLICIES.musicSearch, getClientIp(request))`. */
-export const musicSearchRateLimit = (request: NextRequest) =>
-  legacy(RATE_LIMIT_POLICIES.musicSearch, getClientIp(request));

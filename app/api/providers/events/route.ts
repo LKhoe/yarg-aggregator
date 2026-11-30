@@ -4,20 +4,11 @@ import { downloadUrl } from "@/lib/db/schema";
 import { countDistinct } from "drizzle-orm";
 import { getRunControl } from "@/services/providers/run-control-instance";
 import type { ProviderInitEvent, ProviderStreamMessage } from "@/types";
-import { NextRequest } from "next/server";
-import { getAuthenticatedUser, hasPermission } from "@/lib/middleware/auth";
+import { route } from "@/lib/api/route";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser(request);
-  if (!authUser) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-  if (!hasPermission(authUser.profile.role, "moderator")) {
-    return new Response("Forbidden", { status: 403 });
-  }
-
+export const GET = route({ label: "GET /api/providers/events", auth: { role: "moderator" } }, () => {
   const encoder = new TextEncoder();
 
   const control = getRunControl();
@@ -95,4 +86,4 @@ export async function GET(request: NextRequest) {
       Connection: "keep-alive",
     },
   });
-}
+});

@@ -1,23 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { toNextJsHandler } from "better-auth/next-js";
-import { authRateLimit } from "@/lib/services/rate-limit";
+import { route } from "@/lib/api/route";
+import { RATE_LIMIT_POLICIES } from "@/lib/services/rate-limit";
 
-const { GET, POST: handlePOST } = toNextJsHandler(auth);
+const { GET: handleGET, POST: handlePOST } = toNextJsHandler(auth);
 
-export { GET };
+// Better Auth owns the session, validation and error bodies of these endpoints: the pipeline only adds the
+// per-IP limit on POST (sign-in / sign-up / callbacks) and passes its Response through.
+export const GET = route({ label: "GET /api/auth", auth: "public" }, ({ request }) => handleGET(request));
 
-export async function POST(request: NextRequest) {
-  const rl = await authRateLimit(request);
-  if (rl.blocked) {
-    return NextResponse.json(
-      { error: "Too many requests. Please try again later." },
-      {
-        status: 429,
-        headers: rl.retryAfter ? { "Retry-After": String(rl.retryAfter) } : undefined,
-      },
-    );
-  }
-
-  return handlePOST(request);
-}
+export const POST = route(
+  {
+    label: "POST /api/auth",
+    auth: "public",
+    rateLimit: RATE_LIMIT_POLICIES.auth,
+    rateLimitMessage: "Too many requests. Please try again later.",
+  },
+  ({ request }) => handlePOST(request),
+);
