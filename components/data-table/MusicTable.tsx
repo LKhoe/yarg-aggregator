@@ -2,7 +2,16 @@
 
 import { useState, useEffect, useLayoutEffect, useCallback, memo, useRef } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "@/hooks/use-translations";
+import {
+  canonicalSearchString,
+  defaultSearchState,
+  hasActiveFilters,
+  parseSearchParams,
+  serializeSearchState,
+  type SearchState,
+} from "@/lib/search-params";
 import {
   Table,
   TableBody,
@@ -26,6 +35,7 @@ import {
   ArrowUp,
   ArrowDown,
   Search,
+  AlertTriangle,
   Download,
   Music,
   CheckCircle,
@@ -478,21 +488,30 @@ export default function MusicTable({
   externalFilter,
 }: MusicTableProps) {
   const { t } = useTranslations();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  // Initial search/filter state comes from the URL (validated by parseSearchParams)
+  const [initial] = useState(() => parseSearchParams(searchParams));
   const [data, setData] = useState<ProviderMusic[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const [total, setTotal] = useState(0);
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [sortBy, setSortBy] = useState<string>("createdAt");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
-  const [source, setSource] = useState<string>("");
-  const [genre, setGenre] = useState<string>("");
-  const [instruments, setInstruments] = useState<string[]>([]);
-  const [artist, setArtist] = useState<string>("");
-  const [albumFilter, setAlbumFilter] = useState<string>("");
-  const [charter, setCharter] = useState<string>("");
-  const [showOnlyInstalled, setShowOnlyInstalled] = useState<boolean>(false);
+  const [query, setQuery] = useState(initial.query);
+  const [debouncedQuery, setDebouncedQuery] = useState(initial.query);
+  const [sortBy, setSortBy] = useState<string>(initial.sortBy);
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(initial.sortOrder);
+  const [source, setSource] = useState<string>(initial.source);
+  const [genre, setGenre] = useState<string>(initial.genre);
+  const [instruments, setInstruments] = useState<string[]>(initial.instruments);
+  const [artist, setArtist] = useState<string>(initial.artist);
+  const [albumFilter, setAlbumFilter] = useState<string>(initial.album);
+  const [charter, setCharter] = useState<string>(initial.charter);
+  const [showOnlyInstalled, setShowOnlyInstalled] = useState<boolean>(
+    initial.installed,
+  );
   const [showFilters, setShowFilters] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -567,12 +586,97 @@ export default function MusicTable({
     }
   }, [debouncedQuery]);
 
+  // --- URL <-> state sync -------------------------------------------------
+  // State is the working copy; the URL mirrors it (debounced query only, router.replace
+  // so no history entry per keystroke). `pendingWritesRef` holds what we wrote and have
+  // not seen come back yet, so our own echoes are not mistaken for Back/Forward.
+  const lastSyncedRef = useRef(canonicalSearchString(initial));
+  const pendingWritesRef = useRef<string[]>([]);
+
+  const applySearchState = useCallback((s: SearchState) => {
+    // Pre-set so the debounced-query effect does not run its auto sort switch on top
+    prevDebouncedQueryRef.current = s.query;
+    sortBeforeQueryRef.current = null;
+    setQuery(s.query);
+    setDebouncedQuery(s.query);
+    setSortBy(s.sortBy);
+    setSortOrder(s.sortOrder);
+    setSource(s.source);
+    setGenre(s.genre);
+    setInstruments(s.instruments);
+    setArtist(s.artist);
+    setAlbumFilter(s.album);
+    setCharter(s.charter);
+    setShowOnlyInstalled(s.installed);
+    setData([]);
+    setNextCursor(null);
+    setHasMore(true);
+  }, []);
+
+  // URL changed from outside (Back/Forward, link): update the state
+  useEffect(() => {
+    const canon = canonicalSearchString(parseSearchParams(searchParams));
+    const idx = pendingWritesRef.current.indexOf(canon);
+    if (idx >= 0) {
+      pendingWritesRef.current.splice(0, idx + 1);
+      return;
+    }
+    if (canon === lastSyncedRef.current) return;
+    pendingWritesRef.current = [];
+    lastSyncedRef.current = canon;
+    applySearchState(parseSearchParams(searchParams));
+  }, [searchParams, applySearchState]);
+
+  // State changed: mirror it into the URL
+  useEffect(() => {
+    const state: SearchState = {
+      query: debouncedQuery,
+      genre,
+      source,
+      instruments,
+      artist,
+      album: albumFilter,
+      charter,
+      sortBy: sortBy as SearchState["sortBy"],
+      sortOrder,
+      installed: showOnlyInstalled,
+    };
+    const canon = canonicalSearchString(state);
+    if (canon === lastSyncedRef.current) return;
+    lastSyncedRef.current = canon;
+    pendingWritesRef.current.push(canon);
+    const qs = serializeSearchState(state, searchParams.toString());
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    // searchParams is read for the unrelated params only; its changes are handled above
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    debouncedQuery,
+    genre,
+    source,
+    instruments,
+    artist,
+    albumFilter,
+    charter,
+    sortBy,
+    sortOrder,
+    showOnlyInstalled,
+    pathname,
+    router,
+  ]);
+
+  const clearAllFilters = useCallback(() => {
+    applySearchState(defaultSearchState());
+  }, [applySearchState]);
+
   const fetchData = useCallback(
     async (isLoadMore = false, cursor?: string | null) => {
       if (isLoadMore) {
         setLoadingMore(true);
+        setLoadMoreError(false);
       } else {
         setLoading(true);
+        setLoadError(false);
+        setLoadMoreError(false);
       }
 
       // Cancel any in-flight request (only for fresh fetches, not load-more)
@@ -634,11 +738,19 @@ export default function MusicTable({
             response.status,
             response.statusText,
           );
+          if (isMounted.current) {
+            if (isLoadMore) setLoadMoreError(true);
+            else setLoadError(true);
+          }
         }
       } catch (error: unknown) {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
         console.error("Error fetching music:", error);
+        if (isMounted.current) {
+          if (isLoadMore) setLoadMoreError(true);
+          else setLoadError(true);
+        }
       } finally {
         if (isMounted.current) {
           setLoading(false);
@@ -816,7 +928,9 @@ export default function MusicTable({
   // Intersection Observer for infinite scroll
   useEffect(() => {
     // Only set up observer if we have data and more to load
-    if (!data.length || !hasMore || loading || loadingMore) return;
+    // loadMoreError: don't auto-retry in a loop; the user retries with the button
+    if (!data.length || !hasMore || loading || loadingMore || loadMoreError)
+      return;
 
     const observer = new IntersectionObserver((entries) => {
       const [entry] = entries;
@@ -836,7 +950,19 @@ export default function MusicTable({
       }
       observer.disconnect();
     };
-  }, [loadMore, hasMore, loadingMore, loading, data.length]);
+  }, [loadMore, hasMore, loadingMore, loading, loadMoreError, data.length]);
+
+  const hasActiveSearch = hasActiveFilters({
+    ...defaultSearchState(),
+    query: debouncedQuery,
+    genre,
+    source,
+    instruments,
+    artist,
+    album: albumFilter,
+    charter,
+    installed: showOnlyInstalled,
+  });
 
   const activeFilterCount = [
     !!debouncedQuery,
@@ -1065,6 +1191,26 @@ export default function MusicTable({
           <TableBody ref={tbodyRef}>
             {loading ? (
               <LoadingSkeleton />
+            ) : loadError ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-16 text-center">
+                  <div
+                    role="alert"
+                    className="flex flex-col items-center gap-3 text-muted-foreground"
+                  >
+                    <AlertTriangle className="h-12 w-12 opacity-40" />
+                    <p className="text-sm font-medium">{t("table.loadError")}</p>
+                    <p className="text-xs">{t("table.loadErrorHint")}</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fetchData()}
+                    >
+                      {t("table.retry")}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : data.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="py-16 text-center">
@@ -1074,6 +1220,15 @@ export default function MusicTable({
                       {t("table.noSongsFound")}
                     </p>
                     <p className="text-xs">{t("table.tryDifferentSearch")}</p>
+                    {hasActiveSearch && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearAllFilters}
+                      >
+                        {t("table.clearFilters")}
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>
@@ -1145,7 +1300,17 @@ export default function MusicTable({
         {/* Intersection Observer trigger element */}
         <div id="load-more-trigger" className="h-1" />
 
-        {hasMore && (
+        {loadMoreError && !loadError && (
+          <p
+            role="alert"
+            className="flex items-center gap-2 text-sm text-destructive"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            {t("table.loadMoreError")}
+          </p>
+        )}
+
+        {hasMore && !loadError && (
           <Button
             variant="outline"
             onClick={loadMore}
@@ -1158,7 +1323,11 @@ export default function MusicTable({
                 {t("table.loading") || "Loading..."}
               </>
             ) : (
-              <>{t("table.loadMore") || "Load More"}</>
+              <>
+                {loadMoreError
+                  ? t("table.retry")
+                  : t("table.loadMore") || "Load More"}
+              </>
             )}
           </Button>
         )}
