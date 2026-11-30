@@ -114,8 +114,14 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
   accents and punctuation (levels 1–4); the pipeline finds/creates rows by it (following `name_alias`),
   and the entrypoint's `dedupe-names` step merges rows that share a key, fills `name_key` and deletes
   rows without songs. Collaboration spellings (`&` / `and` / `,`, level 5) are never merged
-  automatically. Changing `nameKey()` is safe: the next container start re-keys and merges. Dry run:
+  automatically (admins review them at `/admin/names`, which saves a `name_alias`). Changing `nameKey()`
+  is safe: the next container start re-keys and merges. Dry run:
   `npx tsx --env-file=.env.local scripts/dedupe-names.ts --dry-run`.
+- **Song identity is `song.key` = `songKey(title, artist)`** (`services/songs/normalize.ts`). A version
+  word (live, remix, version, ...) only ends a bracket group or a ` - ` suffix, so "Song (Live)" = "Song"
+  while "Song (RB3 Version)" stays its own song and "Live Forever" keeps its title. The same container
+  start step re-keys stored songs with the current `songKey` and merges the ones that then collide
+  (downloads, list items and installations move to the kept song), so changing it needs no migration.
 - **Schema changes**: edit `lib/db/schema.ts`, run `npm run db:generate`, commit the migration.
   It is applied automatically when the container starts. The image build runs `npm run db:check`
   and fails on drift; it never generates migrations itself.

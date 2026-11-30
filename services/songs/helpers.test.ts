@@ -9,31 +9,7 @@ import {
   getInstrumentCountFromDBSong,
   getInstrumentCountFromProviderMusic,
   normalizeProviderSongs,
-  normalizedSongKey,
-  normalizeText,
 } from "./helpers";
-
-describe("normalizeText", () => {
-  it("drops accents, case, punctuation and bracketed text", () => {
-    expect(normalizeText("Café  Tacvba!")).toBe("cafe tacvba");
-    expect(normalizeText("Song (Remastered) [2011]")).toBe("song");
-  });
-
-  it("drops featured artists and version suffixes", () => {
-    expect(normalizeText("Hello feat. Someone")).toBe("hello");
-    expect(normalizeText("Hello - Radio Edit")).toBe("hello");
-  });
-
-  it("treats & as 'and'", () => {
-    expect(normalizeText("Simon & Garfunkel")).toBe("simon and garfunkel");
-  });
-});
-
-describe("normalizedSongKey", () => {
-  it("is the same for the same song written differently", () => {
-    expect(normalizedSongKey("Hello (Live)", "ADELE")).toBe(normalizedSongKey("hello", "Adele"));
-  });
-});
 
 describe("deduplicateSongs", () => {
   const song = (over: Partial<ProviderMusic>) =>

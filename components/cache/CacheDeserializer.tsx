@@ -44,7 +44,7 @@ import {
   type InstalledSongRecord,
 } from "@/services/cache-reader/deserializer";
 import { serializeInstalledSong } from "@/services/songs/serialization";
-import { normalizeBase } from "@/services/songs/normalize";
+import { songKey } from "@/services/songs/normalize";
 import { useTranslations } from "@/hooks/use-translations";
 import Image from "next/image";
 
@@ -108,7 +108,7 @@ function findDuplicates(songs: InstalledSongRecord[]): DuplicateGroup[] {
 
   for (let i = 0; i < songs.length; i++) {
     const song = songs[i];
-    const key = `${normalizeBase(song.title)}|${normalizeBase(song.artist)}`;
+    const key = songKey(song.title, song.artist);
 
     if (!groups.has(key)) {
       groups.set(key, {
