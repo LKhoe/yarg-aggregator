@@ -58,6 +58,10 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
 
 - Adapters (`enchor.ts`, `rhythmverse.ts`) build the request and parse a page; each entry
   is parsed on its own, bad entries become `issues` instead of failing the page.
+- Rhythmverse's API serves only 25,000 entries per query (later pages repeat page 250). The
+  adapter reads pages 1–250 newest first and the rest from the oldest end (reversed, one page of
+  overlap), so it covers up to ~49,900 full-band songs; past that, pages fail loudly as gaps.
+  Its `instrument[]` filter means *all* of them: guitar-only charts are left out on purpose.
 - `http.ts`: `AdaptivePacer` (AIMD pacing, learns the unknown rate limit, pace saved in Redis)
   and `requestJson` with separate retry budgets for rate limits (429/403/503+Retry-After),
   transient errors (5xx, network, invalid body) and permanent 4xx.

@@ -1,6 +1,6 @@
 import type { ProviderMusic } from "@/types";
 import { decode } from "he";
-import { InvalidResponseError } from "./http";
+import { InvalidResponseError, ProviderFetchError } from "./http";
 import {
   EntryError,
   optionalText,
@@ -25,7 +25,8 @@ export interface RhythmVerseResponse {
     pagination: {
       start: number;
       records: string;
-      page: string;
+      /** A string when it echoes the request, a number when the API capped it */
+      page: string | number;
     };
     songs: RhythmVerseSongEntry[];
   };
@@ -131,20 +132,72 @@ const describeRhythmverseSong = (entry: RhythmVerseSongEntry) => ({
     optionalText(entry?.file?.file_artist ?? entry?.data?.artist) ?? undefined,
 });
 
+/**
+ * The API serves at most this many entries per query: past it, every page
+ * number returns the last allowed page again (seen at page 251 with 100/page).
+ */
+export const RHYTHMVERSE_MAX_RECORDS = 25_000;
+const PAGE_SIZE = 100;
+const MAX_PAGES = RHYTHMVERSE_MAX_RECORDS / PAGE_SIZE;
+/** Pages read from both ends overlap by this much, so nothing slips at the seam */
+const SEAM_OVERLAP_PAGES = 1;
+
+type SortOrder = "DESC" | "ASC";
+
+interface RhythmverseRequestMeta extends Record<string, unknown> {
+  /** Page the API must serve, in `order` */
+  apiPage: number;
+  order: SortOrder;
+}
+
+/**
+ * The adapter exposes one newest-first listing longer than the API's cap:
+ *
+ * - Pages 1..MAX_PAGES are the API's own pages sorted by update date, newest first.
+ * - When the source holds more than that, the rest is read from the other end
+ *   (oldest first, entries reversed), so page MAX_PAGES + 1 is the ascending page
+ *   that reaches just past the seam and the last page is ascending page 1.
+ *
+ * The reported `total` adds the overlap page, so the runner's last page is the
+ * ascending page 1. `knownTotal` is that reported (virtual) total.
+ */
+export function mapRhythmversePage(
+  page: number,
+  knownTotal: number | null,
+): RhythmverseRequestMeta {
+  if (page <= MAX_PAGES || knownTotal === null || knownTotal <= RHYTHMVERSE_MAX_RECORDS) {
+    // Without a total the deep page is requested as is; parsePage then reports
+    // the API's substitute page as an error instead of saving it silently
+    return { apiPage: page, order: "DESC" };
+  }
+  const realTotal = knownTotal - SEAM_OVERLAP_PAGES * PAGE_SIZE;
+  const ascendingPages = Math.ceil(realTotal / PAGE_SIZE) - MAX_PAGES + SEAM_OVERLAP_PAGES;
+  return { apiPage: Math.max(1, ascendingPages - (page - MAX_PAGES) + 1), order: "ASC" };
+}
+
+/** The total the adapter reports for a source total, including the seam overlap */
+export function virtualRhythmverseTotal(realTotal: number) {
+  return realTotal > RHYTHMVERSE_MAX_RECORDS
+    ? realTotal + SEAM_OVERLAP_PAGES * PAGE_SIZE
+    : realTotal;
+}
+
 export const rhythmverseAdapter: ProviderAdapter = {
   source: "rhythmverse",
   label: "Rhythmverse",
-  pageSize: 100,
-  buildRequest(page) {
+  pageSize: PAGE_SIZE,
+  buildRequest(page, { knownTotal }) {
+    const meta = mapRhythmversePage(page, knownTotal);
     const body = new URLSearchParams();
+    // Several instruments = songs charted for all of them (full band only)
     body.append("instrument[]", "bass");
     body.append("instrument[]", "drums");
     body.append("instrument[]", "guitar");
     body.append("instrument[]", "vocals");
     body.append("sort[0][sort_by]", "update_date");
-    body.append("sort[0][sort_order]", "DESC");
+    body.append("sort[0][sort_order]", meta.order);
     body.append("data_type", "full");
-    body.append("page", page.toString());
+    body.append("page", meta.apiPage.toString());
     body.append("records", this.pageSize.toString());
 
     return {
@@ -159,9 +212,10 @@ export const rhythmverseAdapter: ProviderAdapter = {
         },
         body: body.toString(),
       },
+      meta,
     };
   },
-  parsePage(json) {
+  parsePage(json, request) {
     const body = json as Partial<RhythmVerseResponse> | null;
     if (!body || typeof body !== "object") {
       throw new InvalidResponseError("RhythmVerse returned an empty body");
@@ -177,15 +231,25 @@ export const rhythmverseAdapter: ProviderAdapter = {
         `RhythmVerse returned an unexpected songs type: ${typeof songs}`,
       );
     }
+    const meta = request.meta as RhythmverseRequestMeta | undefined;
+    const servedPage = toFiniteNumber(body.data?.pagination?.page);
+    if (meta && servedPage !== null && servedPage !== meta.apiPage) {
+      throw new ProviderFetchError(
+        `RhythmVerse served page ${servedPage} instead of ${meta.apiPage} (${meta.order}); its listing is capped at ${RHYTHMVERSE_MAX_RECORDS} entries`,
+        "permanent",
+      );
+    }
+    const entries = meta?.order === "ASC" ? [...songs].reverse() : songs;
     const { items, issues } = parseEntries(
-      songs,
+      entries,
       parseRhythmverseSong,
       describeRhythmverseSong,
     );
+    const total = toFiniteNumber(body.data?.records?.total_filtered);
     return {
       items,
       issues,
-      total: toFiniteNumber(body.data?.records?.total_filtered),
+      total: total === null ? null : virtualRhythmverseTotal(total),
       rawCount: songs.length,
     };
   },
