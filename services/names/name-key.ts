@@ -73,7 +73,7 @@ export function nameKey(text: string): string {
   return key || base;
 }
 
-const COLLAB_WORDS = /\s*(?:&|,|\+|\band\b|\bfeat\b|\bft\b|\bfeaturing\b|\bwith\b|\bvs\b|\bx\b)\s*/g;
+const COLLAB_WORDS = /\s*(?:&|,|\+|\band\b|\bfeat\b|\bft\b|\bfeaturing\b|\bwith\b|\bvs\b)\s*/g;
 
 /** Level 5: also ignores the words and symbols that join collaborators. For review suggestions only. */
 export function collabKey(text: string): string {

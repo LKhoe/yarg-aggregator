@@ -543,6 +543,27 @@
     "explore": {
       "title": "探索（预览）",
       "description": "Spotify 风格的首页，包含歌单以及按流派、艺人和年代的分区。"
+    },
+    "names": {
+      "title": "重复名称",
+      "description": "检查可能相同但未自动合并的艺人、专辑和流派。",
+      "kind": {
+        "artist": "艺人",
+        "album": "专辑",
+        "genre": "流派"
+      },
+      "reasonCollab": "合作写法不同",
+      "reasonLossy": "字符丢失",
+      "include": "包含 {name}",
+      "songs": "{count} 首歌曲",
+      "hint": "选择要保留的写法（单选），以及要合并进来的条目。",
+      "merge": "合并",
+      "ignore": "不相同",
+      "merged": "已合并。",
+      "ignored": "已忽略该建议。",
+      "error": "无法更新名称。",
+      "empty": "没有需要检查的建议。",
+      "count": "{count} 条建议"
     }
   },
   "songLyrics": {

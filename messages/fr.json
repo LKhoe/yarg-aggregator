@@ -543,6 +543,27 @@
     "explore": {
       "title": "Explorer (aperçu)",
       "description": "Page d'accueil façon Spotify avec playlists et rayons par genre, artiste et décennie."
+    },
+    "names": {
+      "title": "Noms en double",
+      "description": "Vérifiez les artistes, albums et genres qui pourraient être identiques mais n'ont pas été fusionnés automatiquement.",
+      "kind": {
+        "artist": "Artistes",
+        "album": "Albums",
+        "genre": "Genres"
+      },
+      "reasonCollab": "Graphie de collaboration",
+      "reasonLossy": "Caractères perdus",
+      "include": "Inclure {name}",
+      "songs": "{count} titres",
+      "hint": "Choisissez la graphie à garder (option) et les entrées à y fusionner.",
+      "merge": "Fusionner",
+      "ignore": "Pas identiques",
+      "merged": "Fusionné.",
+      "ignored": "Suggestion ignorée.",
+      "error": "Impossible de mettre à jour les noms.",
+      "empty": "Aucune suggestion à vérifier.",
+      "count": "{count} suggestions"
     }
   },
   "songLyrics": {

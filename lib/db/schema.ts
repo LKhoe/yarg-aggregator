@@ -238,6 +238,21 @@ export const nameAlias = pgTable(
   (table) => [uniqueIndex("name_alias_kind_alias_key_uidx").on(table.kind, table.aliasKey)],
 );
 
+// "Not the same": review suggestions (services/names/review.ts) an admin dismissed.
+export const nameReviewIgnore = pgTable(
+  "name_review_ignore",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => randomUUID()),
+    kind: text("kind").notNull(),
+    signature: text("signature").notNull(),
+    createdBy: text("created_by"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("name_review_ignore_kind_signature_uidx").on(table.kind, table.signature)],
+);
+
 export const song = pgTable(
   "song",
   {

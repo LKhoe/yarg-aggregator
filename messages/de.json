@@ -543,6 +543,27 @@
     "explore": {
       "title": "Entdecken (Vorschau)",
       "description": "Startseite im Spotify-Stil mit Playlists und Regalen nach Genre, Künstler und Jahrzehnt."
+    },
+    "names": {
+      "title": "Doppelte Namen",
+      "description": "Prüfe Künstler, Alben und Genres, die gleich sein könnten, aber nicht automatisch zusammengeführt wurden.",
+      "kind": {
+        "artist": "Künstler",
+        "album": "Alben",
+        "genre": "Genres"
+      },
+      "reasonCollab": "Schreibweise einer Kollaboration",
+      "reasonLossy": "Verlorene Zeichen",
+      "include": "{name} einbeziehen",
+      "songs": "{count} Songs",
+      "hint": "Wähle die Schreibweise, die bleibt (Option), und die Einträge, die darin aufgehen.",
+      "merge": "Zusammenführen",
+      "ignore": "Nicht gleich",
+      "merged": "Zusammengeführt.",
+      "ignored": "Vorschlag verworfen.",
+      "error": "Namen konnten nicht aktualisiert werden.",
+      "empty": "Keine Vorschläge zu prüfen.",
+      "count": "{count} Vorschläge"
     }
   },
   "songLyrics": {
