@@ -763,3 +763,29 @@ h4,
     background: radial-gradient(circle, oklch(0.88 0.07 260 / 0.08) 0%, transparent 70%);
     opacity: 0.5;
 }
+
+/* === Reduced motion ===
+   Animations collapse to a single instant iteration: elements that start at
+   opacity 0 and rely on `forwards` fill still end in their final, visible state.
+   Spinners keep running (they signal loading); everything decorative stops. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
+        scroll-behavior: auto !important;
+    }
+
+    .animate-spin {
+        animation-duration: 1s !important;
+        animation-iteration-count: infinite !important;
+    }
+
+    .row-pop:hover {
+        transform: none;
+    }
+}

@@ -582,6 +582,7 @@ export function PlaylistIntersectionDialog({
                       size="icon"
                       className="h-8 w-8 shrink-0"
                       onClick={() => setMinCount((v) => Math.max(1, v - 1))}
+                      aria-label={t("a11y.decreaseMinCount")}
                       disabled={minCount <= 1}
                     >
                       -
@@ -602,6 +603,7 @@ export function PlaylistIntersectionDialog({
                         setMinCount((v) => Math.min(totalSelected, v + 1))
                       }
                       disabled={minCount >= totalSelected}
+                      aria-label={t("a11y.increaseMinCount")}
                     >
                       +
                     </Button>
@@ -721,7 +723,8 @@ export function PlaylistIntersectionDialog({
                               href={song.downloadUrls[0].url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              title="Download"
+                              title={t("a11y.download")}
+                              aria-label={t("a11y.download")}
                             >
                               <ExternalLink className="h-4 w-4 text-muted-foreground hover:text-primary transition-colors" />
                             </a>

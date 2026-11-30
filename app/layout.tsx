@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { NextIntlClientProvider } from "next-intl";
 import { TranslationProvider } from "@/contexts/TranslationContext";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { Metrics } from "@/app/components/Metrics";
 import { getMessages, getLocale } from "next-intl/server";
@@ -87,7 +88,9 @@ export default async function RootLayout({
             disableTransitionOnChange
           >
             <AuthProvider>
-              <TranslationProvider>{children}</TranslationProvider>
+              <MotionProvider>
+                <TranslationProvider>{children}</TranslationProvider>
+              </MotionProvider>
             </AuthProvider>
             <Toaster />
           </ThemeProvider>

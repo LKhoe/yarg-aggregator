@@ -103,7 +103,7 @@ export default function PublicProfilePage() {
       <Reveal>
         <Card>
           <CardHeader className="flex flex-row items-center gap-4">
-            <Button variant="ghost" size="icon" asChild>
+            <Button variant="ghost" size="icon" asChild aria-label={t("a11y.goBack")}>
               <Link href="/">
                 <ArrowLeft className="h-4 w-4" />
               </Link>

@@ -53,7 +53,7 @@ function MonitoringContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild aria-label={t("a11y.goBack")}>
             <Link href="/admin">
               <ArrowLeft className="h-4 w-4" />
             </Link>

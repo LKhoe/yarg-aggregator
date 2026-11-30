@@ -729,5 +729,37 @@
       "history": "履歴",
       "noConversations": "まだ会話はありません"
     }
+  },
+  "a11y": {
+    "goBack": "戻る",
+    "openConversations": "会話を開く",
+    "toggleConversations": "会話サイドバーの表示を切り替え",
+    "revokeDevice": "デバイスを無効にする",
+    "removeFromList": "リストから曲を削除",
+    "deleteInstallation": "インストールを削除",
+    "removeSong": "曲を削除",
+    "deleteUser": "ユーザーを削除",
+    "sendMessage": "メッセージを送信",
+    "copyPath": "パスをコピー",
+    "deleteConversation": "会話を削除",
+    "close": "閉じる",
+    "decreaseMinCount": "最小数を減らす",
+    "increaseMinCount": "最小数を増やす",
+    "download": "ダウンロード",
+    "downloadSong": "曲をダウンロード",
+    "downloadUnavailable": "ダウンロードできません",
+    "songRow": "{name} – {artist}",
+    "clearArtistFilter": "アーティストのフィルターを解除",
+    "clearAlbumFilter": "アルバムのフィルターを解除",
+    "clearCharterFilter": "チャーターのフィルターを解除",
+    "expandFilters": "フィルターを展開",
+    "collapseFilters": "フィルターを折りたたむ",
+    "audioProgress": "音声の再生位置",
+    "play": "再生",
+    "pause": "一時停止",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "clearSelection": "選択をクリア",
+    "openOptions": "オプションを開く"
   }
 }

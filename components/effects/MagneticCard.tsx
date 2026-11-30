@@ -2,6 +2,7 @@
 
 import { useRef, useCallback, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 interface MagneticCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -19,11 +20,12 @@ export function MagneticCard({
   const glareRef = useRef<HTMLDivElement>(null);
   const rafId = useRef(0);
   const isHovering = useRef(false);
+  const reduceMotion = usePrefersReducedMotion();
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const card = cardRef.current;
-      if (!card) return;
+      if (!card || reduceMotion) return;
 
       // Throttle to one update per frame
       cancelAnimationFrame(rafId.current);
@@ -47,7 +49,7 @@ export function MagneticCard({
         }
       });
     },
-    [intensity],
+    [intensity, reduceMotion],
   );
 
   const handleMouseLeave = useCallback(() => {

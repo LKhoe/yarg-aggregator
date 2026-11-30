@@ -729,5 +729,37 @@
       "history": "History",
       "noConversations": "No conversations yet"
     }
+  },
+  "a11y": {
+    "goBack": "Go back",
+    "openConversations": "Open conversations",
+    "toggleConversations": "Toggle conversations sidebar",
+    "revokeDevice": "Revoke device",
+    "removeFromList": "Remove song from list",
+    "deleteInstallation": "Delete installation",
+    "removeSong": "Remove song",
+    "deleteUser": "Delete user",
+    "sendMessage": "Send message",
+    "copyPath": "Copy path",
+    "deleteConversation": "Delete conversation",
+    "close": "Close",
+    "decreaseMinCount": "Decrease minimum count",
+    "increaseMinCount": "Increase minimum count",
+    "download": "Download",
+    "downloadSong": "Download song",
+    "downloadUnavailable": "No download available",
+    "songRow": "{name} – {artist}",
+    "clearArtistFilter": "Clear artist filter",
+    "clearAlbumFilter": "Clear album filter",
+    "clearCharterFilter": "Clear charter filter",
+    "expandFilters": "Expand filters",
+    "collapseFilters": "Collapse filters",
+    "audioProgress": "Audio progress",
+    "play": "Play",
+    "pause": "Pause",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "clearSelection": "Clear selection",
+    "openOptions": "Open options"
   }
 }

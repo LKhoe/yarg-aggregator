@@ -85,7 +85,7 @@ function DevicesContent() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
+        <Button variant="ghost" size="icon" asChild aria-label={t("a11y.goBack")}>
           <Link href="/settings">
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -146,6 +146,7 @@ function DevicesContent() {
                     variant="ghost"
                     size="icon"
                     onClick={() => handleRevokeDevice(device.id)}
+                    aria-label={t("a11y.revokeDevice")}
                     disabled={revokingId === device.id}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />

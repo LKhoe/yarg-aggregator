@@ -72,7 +72,7 @@ function AgentContent() {
             onOpenChange={setDrawerOpen}
           >
             <DrawerTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden">
+              <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("a11y.openConversations")}>
                 <PanelLeftOpen className="h-4 w-4" />
               </Button>
             </DrawerTrigger>
@@ -89,6 +89,8 @@ function AgentContent() {
             variant="ghost"
             size="icon"
             className="hidden md:inline-flex"
+            aria-label={t("a11y.toggleConversations")}
+            aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen((o) => !o)}
           >
             {sidebarOpen
@@ -97,7 +99,7 @@ function AgentContent() {
             }
           </Button>
 
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild aria-label={t("a11y.goBack")}>
             <Link href="/admin">
               <ArrowLeft className="h-4 w-4" />
             </Link>

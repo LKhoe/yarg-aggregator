@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 export interface FlyingGhostOrigin {
   top: number;
@@ -18,11 +19,12 @@ interface FlyingGhostProps {
 
 export function FlyingGhost({ origin, targetRef, onComplete }: FlyingGhostProps) {
   const elRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const el = elRef.current;
     const target = targetRef.current;
-    if (!el || !target) {
+    if (!el || !target || reduceMotion) {
       onComplete();
       return;
     }
@@ -43,7 +45,9 @@ export function FlyingGhost({ origin, targetRef, onComplete }: FlyingGhostProps)
 
     const timer = setTimeout(onComplete, 420);
     return () => clearTimeout(timer);
-  }, [targetRef, onComplete]);
+  }, [targetRef, onComplete, reduceMotion]);
+
+  if (reduceMotion) return null;
 
   return createPortal(
     <div

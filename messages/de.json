@@ -729,5 +729,37 @@
       "history": "Verlauf",
       "noConversations": "Noch keine Konversationen"
     }
+  },
+  "a11y": {
+    "goBack": "Zurück",
+    "openConversations": "Unterhaltungen öffnen",
+    "toggleConversations": "Unterhaltungsleiste ein- oder ausblenden",
+    "revokeDevice": "Gerät widerrufen",
+    "removeFromList": "Song aus der Liste entfernen",
+    "deleteInstallation": "Installation löschen",
+    "removeSong": "Song entfernen",
+    "deleteUser": "Benutzer löschen",
+    "sendMessage": "Nachricht senden",
+    "copyPath": "Pfad kopieren",
+    "deleteConversation": "Unterhaltung löschen",
+    "close": "Schließen",
+    "decreaseMinCount": "Minimum verringern",
+    "increaseMinCount": "Minimum erhöhen",
+    "download": "Herunterladen",
+    "downloadSong": "Song herunterladen",
+    "downloadUnavailable": "Kein Download verfügbar",
+    "songRow": "{name} – {artist}",
+    "clearArtistFilter": "Künstlerfilter entfernen",
+    "clearAlbumFilter": "Albumfilter entfernen",
+    "clearCharterFilter": "Charter-Filter entfernen",
+    "expandFilters": "Filter ausklappen",
+    "collapseFilters": "Filter einklappen",
+    "audioProgress": "Audiofortschritt",
+    "play": "Wiedergabe",
+    "pause": "Pause",
+    "mute": "Stummschalten",
+    "unmute": "Stummschaltung aufheben",
+    "clearSelection": "Auswahl löschen",
+    "openOptions": "Optionen öffnen"
   }
 }

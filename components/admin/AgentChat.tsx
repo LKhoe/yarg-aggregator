@@ -393,6 +393,7 @@ export function AgentChat({
           </div>
           <Button
             size="icon-lg"
+            aria-label={t("a11y.sendMessage")}
             onClick={() => handleSend()}
             disabled={isLoading || !input.trim()}
           >

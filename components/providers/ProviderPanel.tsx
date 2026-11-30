@@ -148,6 +148,7 @@ function ProviderCard({
                   size="icon"
                   className="h-6 w-6"
                   onClick={onStop}
+                  aria-label={t("provider.actions.stop")}
                   disabled={stopping}
                 >
                   <Square className="w-3.5 h-3.5" />
@@ -165,6 +166,7 @@ function ProviderCard({
                   size="icon"
                   className="h-6 w-6"
                   onClick={onFetch}
+                  aria-label={t("provider.fetchFromApi")}
                   disabled={fetching}
                 >
                   <CloudDownload className="w-3.5 h-3.5" />
@@ -184,6 +186,7 @@ function ProviderCard({
                     size="icon"
                     className="h-6 w-6"
                     disabled={isRunning || fetching}
+                    aria-label={t("provider.actions.fullRefetch")}
                   >
                     <RefreshCcw className="w-3.5 h-3.5" />
                   </Button>
