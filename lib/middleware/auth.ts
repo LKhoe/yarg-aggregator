@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { headers } from "next/headers";
@@ -62,40 +62,4 @@ export function hasPermission(
   requiredRole: Role,
 ): boolean {
   return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole];
-}
-
-export type WithAuthOptions = {
-  requiredRole?: Role;
-};
-
-type RouteHandler = (
-  request: NextRequest,
-  context: { user: AuthenticatedUser },
-) => Promise<NextResponse> | NextResponse;
-
-export function withAuth(
-  handler: RouteHandler,
-  options: WithAuthOptions = {},
-): (request: NextRequest) => Promise<NextResponse> {
-  return async (request: NextRequest) => {
-    const user = await getAuthenticatedUser(request);
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 },
-      );
-    }
-
-    if (options.requiredRole) {
-      if (!hasPermission(user.profile.role, options.requiredRole)) {
-        return NextResponse.json(
-          { error: "Forbidden" },
-          { status: 403 },
-        );
-      }
-    }
-
-    return handler(request, { user });
-  };
 }
