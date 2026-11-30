@@ -73,7 +73,21 @@ export interface PlatformLink {
 }
 
 // Provider fetch runs
-export type ProviderSource = "enchor" | "rhythmverse";
+import type { sourceEnum } from "@/lib/db/schema";
+
+/** Source of truth: the `source` enum in lib/db/schema.ts */
+export type ProviderSource = (typeof sourceEnum.enumValues)[number];
+
+/** Client-safe list of sources; the exhaustiveness check below keeps it equal to the enum */
+export const PROVIDER_SOURCES = ["enchor", "rhythmverse"] as const satisfies readonly ProviderSource[];
+type _AllSourcesListed = Exclude<ProviderSource, (typeof PROVIDER_SOURCES)[number]> extends never
+  ? true
+  : never;
+export const _allSourcesListed: _AllSourcesListed = true;
+
+export function isProviderSource(value: unknown): value is ProviderSource {
+  return typeof value === "string" && (PROVIDER_SOURCES as readonly string[]).includes(value);
+}
 
 export type FetchRunMode = "incremental" | "full";
 
@@ -197,6 +211,30 @@ export interface FetchRunSnapshot {
     truncated: boolean;
   };
 }
+
+/** What the SSE stream carries after the initial state: a run's latest snapshot */
+export interface ProviderEvent {
+  type: "snapshot";
+  source: ProviderSource;
+  run: FetchRunSnapshot;
+}
+
+/** One provider as the admin panel shows it */
+export interface ProviderStatus {
+  name: ProviderSource;
+  isRunning: boolean;
+  run: FetchRunSnapshot | null;
+  lastSuccessfulFetch: string | null;
+  songCount?: number;
+}
+
+/** First SSE message: the state of every provider */
+export interface ProviderInitEvent {
+  type: "init";
+  providers: Partial<Record<ProviderSource, ProviderStatus>>;
+}
+
+export type ProviderStreamMessage = ProviderInitEvent | ProviderEvent;
 
 export interface FetchRunSummary {
   id: string;
