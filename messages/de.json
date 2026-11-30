@@ -539,6 +539,10 @@
     "chartEditor": {
       "title": "Chart-Editor",
       "description": ".mid/.chart-Dateien hochladen, bearbeiten und exportieren"
+    },
+    "explore": {
+      "title": "Entdecken (Vorschau)",
+      "description": "Startseite im Spotify-Stil mit Playlists und Regalen nach Genre, Künstler und Jahrzehnt."
     }
   },
   "songLyrics": {
@@ -778,5 +782,42 @@
     "unmute": "Stummschaltung aufheben",
     "clearSelection": "Auswahl löschen",
     "openOptions": "Optionen öffnen"
+  },
+  "explore": {
+    "title": "Entdecken",
+    "library": "Deine Bibliothek",
+    "expandLibrary": "Bibliothek erweitern",
+    "collapseLibrary": "Bibliothek einklappen",
+    "favorites": "Lieblingssongs",
+    "signInTitle": "Erstelle deine Playlists",
+    "signInText": "Melde dich an, um deine Listen hier zu sehen.",
+    "signIn": "Anmelden",
+    "songCount": "{count} Songs",
+    "filterShelves": "Regale filtern",
+    "recent": "Kürzlich hinzugefügt",
+    "byGenre": "Nach Genre",
+    "byArtist": "Top-Künstler",
+    "byDecade": "Nach Jahrzehnt",
+    "decade": "Die {decade}er",
+    "showAll": "Alle anzeigen",
+    "scrollLeft": "Nach links scrollen",
+    "scrollRight": "Nach rechts scrollen",
+    "back": "Zurück",
+    "pickSong": "Wähle einen Song, um hier die Details zu sehen.",
+    "loadError": "Die Regale konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "chips": {
+      "all": "Alle",
+      "genres": "Genres",
+      "artists": "Künstler",
+      "decades": "Jahrzehnte"
+    },
+    "kind": {
+      "genre": "Genre",
+      "artist": "Künstler",
+      "decade": "Jahrzehnt",
+      "list": "Playlist",
+      "recent": "Sammlung"
+    }
   }
 }

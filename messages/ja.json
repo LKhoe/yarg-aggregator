@@ -539,6 +539,10 @@
     "chartEditor": {
       "title": "チャートエディター",
       "description": ".mid/.chart ファイルのアップロード、編集、エクスポート"
+    },
+    "explore": {
+      "title": "探す（プレビュー）",
+      "description": "Spotify 風のホーム。プレイリストとジャンル・アーティスト・年代別の棚。"
     }
   },
   "songLyrics": {
@@ -778,5 +782,42 @@
     "unmute": "ミュート解除",
     "clearSelection": "選択をクリア",
     "openOptions": "オプションを開く"
+  },
+  "explore": {
+    "title": "探す",
+    "library": "ライブラリ",
+    "expandLibrary": "ライブラリを広げる",
+    "collapseLibrary": "ライブラリを折りたたむ",
+    "favorites": "お気に入りの曲",
+    "signInTitle": "プレイリストを作ろう",
+    "signInText": "ログインするとここにリストが表示されます。",
+    "signIn": "ログイン",
+    "songCount": "{count} 曲",
+    "filterShelves": "棚を絞り込む",
+    "recent": "最近追加",
+    "byGenre": "ジャンル別",
+    "byArtist": "人気アーティスト",
+    "byDecade": "年代別",
+    "decade": "{decade}年代",
+    "showAll": "すべて表示",
+    "scrollLeft": "左へスクロール",
+    "scrollRight": "右へスクロール",
+    "back": "戻る",
+    "pickSong": "曲を選ぶとここに詳細が表示されます。",
+    "loadError": "棚を読み込めませんでした。",
+    "retry": "再試行",
+    "chips": {
+      "all": "すべて",
+      "genres": "ジャンル",
+      "artists": "アーティスト",
+      "decades": "年代"
+    },
+    "kind": {
+      "genre": "ジャンル",
+      "artist": "アーティスト",
+      "decade": "年代",
+      "list": "プレイリスト",
+      "recent": "コレクション"
+    }
   }
 }

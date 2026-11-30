@@ -8,7 +8,7 @@ import {
   index,
   jsonb,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import type { FetchGap, FetchParseIssue } from "@/types";
 
@@ -247,6 +247,8 @@ export const song = pgTable(
     index("song_artist_id_idx").on(table.artistId),
     index("song_album_id_idx").on(table.albumId),
     index("song_genre_id_idx").on(table.genreId),
+    // Partial: the decade filter (year BETWEEN ...) never matches NULL years
+    index("song_year_idx").on(table.year).where(sql`${table.year} IS NOT NULL`),
   ],
 );
 

@@ -539,6 +539,10 @@
     "chartEditor": {
       "title": "Chart Editor",
       "description": "Upload, edit, and export .mid/.chart files"
+    },
+    "explore": {
+      "title": "Explore (preview)",
+      "description": "Spotify-style home page with playlists and shelves by genre, artist and decade."
     }
   },
   "songLyrics": {
@@ -778,5 +782,42 @@
     "unmute": "Unmute",
     "clearSelection": "Clear selection",
     "openOptions": "Open options"
+  },
+  "explore": {
+    "title": "Explore",
+    "library": "Your library",
+    "expandLibrary": "Expand library",
+    "collapseLibrary": "Collapse library",
+    "favorites": "Liked songs",
+    "signInTitle": "Build your playlists",
+    "signInText": "Sign in to see your lists here.",
+    "signIn": "Sign in",
+    "songCount": "{count} songs",
+    "filterShelves": "Filter shelves",
+    "recent": "Recently added",
+    "byGenre": "By genre",
+    "byArtist": "Top artists",
+    "byDecade": "By decade",
+    "decade": "The {decade}s",
+    "showAll": "Show all",
+    "scrollLeft": "Scroll left",
+    "scrollRight": "Scroll right",
+    "back": "Back",
+    "pickSong": "Pick a song to see its details here.",
+    "loadError": "Couldn't load the shelves.",
+    "retry": "Try again",
+    "chips": {
+      "all": "All",
+      "genres": "Genres",
+      "artists": "Artists",
+      "decades": "Decades"
+    },
+    "kind": {
+      "genre": "Genre",
+      "artist": "Artist",
+      "decade": "Decade",
+      "list": "Playlist",
+      "recent": "Collection"
+    }
   }
 }

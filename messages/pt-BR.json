@@ -539,6 +539,10 @@
     "chartEditor": {
       "title": "Editor de Partituras",
       "description": "Envie, edite e exporte arquivos .mid/.chart"
+    },
+    "explore": {
+      "title": "Explorar (prévia)",
+      "description": "Página inicial no estilo Spotify, com playlists e prateleiras por gênero, artista e década."
     }
   },
   "songLyrics": {
@@ -778,5 +782,42 @@
     "unmute": "Ativar som",
     "clearSelection": "Limpar seleção",
     "openOptions": "Abrir opções"
+  },
+  "explore": {
+    "title": "Explorar",
+    "library": "Sua biblioteca",
+    "expandLibrary": "Expandir biblioteca",
+    "collapseLibrary": "Recolher biblioteca",
+    "favorites": "Músicas curtidas",
+    "signInTitle": "Monte suas playlists",
+    "signInText": "Entre para ver suas listas aqui.",
+    "signIn": "Entrar",
+    "songCount": "{count} músicas",
+    "filterShelves": "Filtrar prateleiras",
+    "recent": "Adicionadas recentemente",
+    "byGenre": "Por gênero",
+    "byArtist": "Artistas em destaque",
+    "byDecade": "Por década",
+    "decade": "Anos {decade}",
+    "showAll": "Mostrar tudo",
+    "scrollLeft": "Rolar para a esquerda",
+    "scrollRight": "Rolar para a direita",
+    "back": "Voltar",
+    "pickSong": "Escolha uma música para ver os detalhes aqui.",
+    "loadError": "Não foi possível carregar as prateleiras.",
+    "retry": "Tentar de novo",
+    "chips": {
+      "all": "Tudo",
+      "genres": "Gêneros",
+      "artists": "Artistas",
+      "decades": "Décadas"
+    },
+    "kind": {
+      "genre": "Gênero",
+      "artist": "Artista",
+      "decade": "Década",
+      "list": "Playlist",
+      "recent": "Coleção"
+    }
   }
 }

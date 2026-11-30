@@ -120,6 +120,8 @@ export class MusicService {
       artist: artistFilter,
       album: albumFilter,
       charter: charterFilter,
+      decade,
+      listId,
     } = params;
 
     const conditions = [];
@@ -183,6 +185,19 @@ export class MusicService {
 
     if (charterFilter) {
       conditions.push(eq(song.charter, charterFilter));
+    }
+
+    if (decade !== undefined) {
+      conditions.push(sql`${song.year} BETWEEN ${decade} AND ${decade + 9}`);
+    }
+
+    if (listId) {
+      // Visibility is part of the filter: a private list of someone else matches nothing.
+      conditions.push(sql`${song.id} IN (
+        SELECT sli.song_id FROM song_list_item sli
+        JOIN song_list sl ON sl.id = sli.list_id
+        WHERE sl.id = ${listId} AND (sl.is_public OR sl.user_id = ${userId ?? null})
+      )`);
     }
 
     if (source) {
