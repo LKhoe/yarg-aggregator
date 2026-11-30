@@ -367,7 +367,7 @@ function AdminUsersContent() {
                                   </AlertDialogCancel>
                                   <AlertDialogAction
                                     onClick={() => handleDeleteUser(user.id)}
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    variant="destructive"
                                   >
                                     {t("admin.confirmDelete")}
                                   </AlertDialogAction>

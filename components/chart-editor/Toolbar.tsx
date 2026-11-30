@@ -402,8 +402,8 @@ export const Toolbar = memo(function Toolbar({
       {/* Loop indicator */}
       {(loopA !== null || loopB !== null) && (
         <div className="flex items-center gap-1 text-[10px] font-mono">
-          <span className="text-green-400">A:{loopA != null ? Math.round(loopA) : "\u2013"}</span>
-          <span className="text-red-400">B:{loopB != null ? Math.round(loopB) : "\u2013"}</span>
+          <span className="text-green-700 dark:text-green-400">A:{loopA != null ? Math.round(loopA) : "\u2013"}</span>
+          <span className="text-red-600 dark:text-red-400">B:{loopB != null ? Math.round(loopB) : "\u2013"}</span>
           {onClearLoop && (
             <button onClick={onClearLoop} className="text-muted-foreground hover:text-foreground transition-colors" title="Clear loop (Esc)">&times;</button>
           )}
