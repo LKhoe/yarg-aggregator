@@ -817,7 +817,17 @@
       "artist": "Künstler",
       "decade": "Jahrzehnt",
       "list": "Playlist",
-      "recent": "Sammlung"
+      "recent": "Sammlung",
+      "search": "Suche"
+    },
+    "search": {
+      "placeholder": "Songs oder Künstler suchen",
+      "clear": "Suche löschen",
+      "artists": "Künstler",
+      "songs": "Songs",
+      "allSongs": "Alle {count} Songs anzeigen",
+      "noResults": "Keine Ergebnisse für „{term}“",
+      "noResultsHint": "Prüfe die Schreibweise oder versuche weniger Wörter."
     }
   }
 }

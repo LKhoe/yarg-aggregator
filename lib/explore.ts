@@ -10,6 +10,7 @@ export type ExploreCollection =
   | { kind: "artist"; value: string }
   | { kind: "decade"; value: number }
   | { kind: "list"; value: string }
+  | { kind: "search"; value: string }
   | { kind: "recent" };
 
 export interface ExploreCover {
@@ -65,6 +66,7 @@ export function parseCollection(
   switch (kind) {
     case "genre":
     case "artist":
+    case "search":
       return raw ? { kind, value: raw.slice(0, MAX_FILTER_LENGTH) } : null;
     case "decade": {
       const d = parseDecade(raw, now);
@@ -88,6 +90,7 @@ export function collectionQuery(c: ExploreCollection): string {
   if (c.kind !== "recent") p.set("v", String(c.value));
   if (c.kind === "genre") p.set("genre", c.value);
   if (c.kind === "artist") p.set("artist", c.value);
+  if (c.kind === "search") p.set("q", c.value);
   return p.toString();
 }
 
@@ -112,4 +115,19 @@ export function hueFor(name: string): number {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
   return h % 360;
+}
+
+export const MIN_SEARCH_LENGTH = 2;
+export const MAX_SEARCH_LENGTH = 100;
+
+/** Trims and collapses spaces; null when too short to search (fewer than 2 characters). */
+export function normalizeSearchTerm(raw: string | null | undefined): string | null {
+  const term = (raw ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_SEARCH_LENGTH);
+  return term.length >= MIN_SEARCH_LENGTH ? term : null;
+}
+
+export interface ArtistHit {
+  name: string;
+  count: number;
+  cover: string | null;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -12,6 +12,8 @@ import { InstallationProvider } from "@/components/installations/InstallationSel
 import { ExploreSidebar, type SidebarList } from "@/components/explore/ExploreSidebar";
 import { ExploreHome } from "@/components/explore/ExploreHome";
 import { CollectionView } from "@/components/explore/CollectionView";
+import { ExploreSearchBar } from "@/components/explore/ExploreSearchBar";
+import { SearchResults } from "@/components/explore/SearchResults";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import type { SongSelectEvent } from "@/components/data-table/MusicTable";
 import { useTranslations } from "@/hooks/use-translations";
@@ -21,6 +23,7 @@ import { useSession } from "@/lib/auth-client";
 import {
   collectionKey,
   collectionQuery,
+  normalizeSearchTerm,
   parseCollection,
   type ExploreCollection,
   type ExploreData,
@@ -34,6 +37,7 @@ const SongDetail = dynamic(() => import("@/components/song/SongDetail"), {
 
 const COLLAPSED_KEY = "explore:sidebar-collapsed";
 const RECENT_LIMIT = 12;
+const SEARCH_DEBOUNCE_MS = 300;
 
 type Filters = { artist?: string; genre?: string; album?: string; charter?: string };
 
@@ -71,6 +75,38 @@ function ExploreContent() {
   const searchParams = useSearchParams();
   const collection = useMemo(() => parseCollection(searchParams), [searchParams]);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+
+  // --- Search: the term lives in the URL (?s=) so Back returns to the results ----------
+  const urlSearch = searchParams.get("s") ?? "";
+  const searchTerm = normalizeSearchTerm(urlSearch);
+  const [input, setInput] = useState(urlSearch);
+  // URL changed from outside (Back, or a card opened): mirror it into the field
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
+  if (urlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearch);
+    if (normalizeSearchTerm(input) !== searchTerm) setInput(urlSearch);
+  }
+  const searchTermRef = useRef(searchTerm);
+  useEffect(() => {
+    searchTermRef.current = searchTerm;
+  }, [searchTerm]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const term = normalizeSearchTerm(input);
+      const current = searchTermRef.current;
+      if (term === current) return;
+      if (term) {
+        const url = `/explore?s=${encodeURIComponent(term)}`;
+        // First keystroke adds a history entry (Back leaves the search); the rest replace it
+        if (current) router.replace(url, { scroll: false });
+        else router.push(url, { scroll: false });
+      } else {
+        router.replace("/explore", { scroll: false });
+      }
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [input, router]);
 
   const { data: session, isPending } = useSession();
   const isAuthenticated = !!session?.user;
@@ -156,6 +192,8 @@ function ExploreContent() {
         const l = lists.find((x) => x.id === collection.value);
         return { title: l ? (l.isFavorites ? t("explore.favorites") : l.name) : t("explore.kind.list"), covers: [] };
       }
+      case "search":
+        return { title: `“${collection.value}”`, covers: [] };
       case "recent":
         return { title: t("explore.recent"), covers: explore.recent.map((s) => s.coverUrl).filter(Boolean).slice(0, 4) };
     }
@@ -181,43 +219,62 @@ function ExploreContent() {
             />
           </aside>
 
-          <section className="min-h-[calc(100dvh-6rem)] min-w-0 overflow-hidden rounded-xl border border-border/50 bg-card/70 p-3 backdrop-blur-sm sm:p-6">
-            {collection && header ? (
-              <motion.div
-                key={collectionKey(collection)}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-              >
-                <CollectionView
-                  collection={collection}
-                  title={header.title}
-                  covers={header.covers}
-                  onBack={goHome}
-                  onSongSelect={onSongSelect}
-                  externalFilter={externalFilter}
-                />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="home"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-              >
-                <ExploreHome
-                  data={explore.data}
-                  loading={explore.loading}
-                  error={explore.error}
-                  onRetry={explore.retry}
-                  recent={explore.recent}
-                  lists={lists}
-                  onOpen={open}
-                  onSelectSong={setSelectedSong}
-                />
-              </motion.div>
-            )}
-          </section>
+          <div className="min-w-0 space-y-3">
+            <ExploreSearchBar
+              value={input}
+              onChange={setInput}
+              onSubmit={() => {
+                const term = normalizeSearchTerm(input);
+                if (term) open({ kind: "search", value: term });
+              }}
+            />
+            <section className="min-h-[calc(100dvh-10rem)] min-w-0 overflow-hidden rounded-xl border border-border/50 bg-card/70 p-3 backdrop-blur-sm sm:p-6">
+              {searchTerm ? (
+                <motion.div
+                  key="search"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                >
+                  <SearchResults term={searchTerm} onOpen={open} onSelectSong={setSelectedSong} />
+                </motion.div>
+              ) : collection && header ? (
+                <motion.div
+                  key={collectionKey(collection)}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                >
+                  <CollectionView
+                    collection={collection}
+                    title={header.title}
+                    covers={header.covers}
+                    onBack={goHome}
+                    onSongSelect={onSongSelect}
+                    externalFilter={externalFilter}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="home"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                >
+                  <ExploreHome
+                    data={explore.data}
+                    loading={explore.loading}
+                    error={explore.error}
+                    onRetry={explore.retry}
+                    recent={explore.recent}
+                    lists={lists}
+                    onOpen={open}
+                    onSelectSong={setSelectedSong}
+                  />
+                </motion.div>
+              )}
+            </section>
+          </div>
 
           <aside className="sticky top-20 hidden h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-border/50 bg-card/70 p-4 backdrop-blur-sm scrollbar-thin lg:block">
             <AnimatePresence mode="wait">

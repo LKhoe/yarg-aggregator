@@ -817,7 +817,17 @@
       "artist": "艺人",
       "decade": "年代",
       "list": "歌单",
-      "recent": "合集"
+      "recent": "合集",
+      "search": "搜索"
+    },
+    "search": {
+      "placeholder": "搜索歌曲或艺人",
+      "clear": "清除搜索",
+      "artists": "艺人",
+      "songs": "歌曲",
+      "allSongs": "查看全部 {count} 首歌曲",
+      "noResults": "没有找到“{term}”的结果",
+      "noResultsHint": "请检查拼写或减少关键词。"
     }
   }
 }

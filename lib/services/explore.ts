@@ -9,7 +9,9 @@ import {
   type ExploreCover,
   type ExploreData,
   type ExploreDecade,
+  type ArtistHit,
 } from "@/lib/explore";
+import { escapeLikePattern } from "@/lib/validation";
 
 const TOP_GENRES = 12;
 const TOP_ARTISTS = 16;
@@ -103,7 +105,47 @@ const cache = createExploreCache<ExploreData>({
   compute,
 });
 
+type ArtistRow = { name: string; count: string | number; cover: string | null };
+const ARTIST_HITS = 6;
+
+/**
+ * Artists whose name is similar to `term` (trigram `%`, tolerates typos) or starts with it
+ * (short terms rarely pass the similarity threshold); both use the GIN index
+ * artist_name_trgm_idx. Exact name first, then prefix matches, then the artists with more
+ * songs. `term` must already be normalized (normalizeSearchTerm); it is only a bound parameter.
+ */
+async function searchArtists(term: string): Promise<ArtistHit[]> {
+  const prefix = `${escapeLikePattern(term)}%`;
+  const exact = sql`lower(ar.name) = lower(${term})`;
+  const starts = sql`ar.name ILIKE ${prefix}`;
+  const rows = await db.execute<ArtistRow>(sql`
+    SELECT a.name, a.count, cv.cover
+    FROM (
+      SELECT ar.id, ar.name, count(*) AS count,
+             ${exact} AS exact, ${starts} AS starts
+      FROM artist ar
+      JOIN song s ON s.artist_id = ar.id
+      WHERE ar.name % ${term} OR ${starts}
+      GROUP BY ar.id, ar.name
+      ORDER BY exact DESC, starts DESC, count(*) DESC, similarity(ar.name, ${term}) DESC
+      LIMIT ${ARTIST_HITS}
+    ) a
+    LEFT JOIN LATERAL (
+      SELECT album_image_url AS cover FROM song
+      WHERE artist_id = a.id AND album_image_url IS NOT NULL
+      ORDER BY created_at DESC LIMIT 1
+    ) cv ON true
+    ORDER BY a.exact DESC, a.starts DESC, a.count DESC
+  `);
+  return Array.from(rows).map((r) => ({
+    name: r.name,
+    count: Number(r.count),
+    cover: pickCovers([r.cover], 1)[0] ?? null,
+  }));
+}
+
 export const ExploreService = {
+  searchArtists,
   /** Shelves for /explore. Cached in Redis until songs change (see `invalidate`). */
   getShelves: () => cache.get(),
   /** Call after songs are written; `warm` recomputes right away (use it from the worker). */

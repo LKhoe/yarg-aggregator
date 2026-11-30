@@ -817,7 +817,17 @@
       "artist": "アーティスト",
       "decade": "年代",
       "list": "プレイリスト",
-      "recent": "コレクション"
+      "recent": "コレクション",
+      "search": "検索"
+    },
+    "search": {
+      "placeholder": "曲やアーティストを検索",
+      "clear": "検索をクリア",
+      "artists": "アーティスト",
+      "songs": "曲",
+      "allSongs": "{count} 曲をすべて表示",
+      "noResults": "「{term}」の検索結果はありません",
+      "noResultsHint": "綴りを確認するか、語数を減らしてください。"
     }
   }
 }
