@@ -28,7 +28,23 @@ export function chartFormatFromIndex(index: number): ChartFormat {
   return chart.Format;
 }
 
+/** `C:\…`, `C:/…` or a UNC share `\\server\…` */
+export function isWindowsPath(p: string): boolean {
+  return /^[A-Za-z]:[\\/]/.test(p) || p.startsWith("\\\\");
+}
+
+/**
+ * Joins the scanned base folder with the entry's relative path using the separator
+ * of the machine that wrote the cache: a Windows base gets `\` throughout (YARG
+ * stores either separator, and a bare "/" join gave `Documentos/YARG Songs\…`).
+ */
 export function joinCachePath(baseDirectory: string, relative: string): string {
+  if (isWindowsPath(baseDirectory)) {
+    const joined = `${baseDirectory}\\${relative}`.replace(/\//g, "\\");
+    const unc = joined.startsWith("\\\\");
+    const collapsed = joined.replace(/\\+/g, "\\").replace(/\\$/, "");
+    return unc ? `\\${collapsed}` : collapsed;
+  }
   return [baseDirectory, relative].join("/").replace(/\/+/g, "/");
 }
 

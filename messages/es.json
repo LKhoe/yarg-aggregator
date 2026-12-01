@@ -158,6 +158,15 @@
       "insteadOf": "en lugar de",
       "copiedToClipboard": "Copiado al portapapeles",
       "yourUsername": "tu"
+    },
+    "copyCommands": {
+      "title": "Comandos para copiar estas canciones",
+      "windows": "Windows",
+      "macLinux": "macOS / Linux",
+      "hintWindows": "Abre PowerShell y pega: las canciones se copian a la carpeta \"{folder}\" de tu carpeta de usuario. No se mueve ni se borra nada.",
+      "hintMacLinux": "Abre Terminal y pega: las canciones se copian a la carpeta \"{folder}\" de tu carpeta personal. No se mueve ni se borra nada.",
+      "copy": "Copiar comandos ({count} canciones)",
+      "copied": "Comandos de {count} canciones copiados"
     }
   },
   "auth": {

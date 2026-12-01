@@ -158,6 +158,15 @@
       "insteadOf": "em vez de",
       "copiedToClipboard": "Copiado para a área de transferência",
       "yourUsername": "seu usuário"
+    },
+    "copyCommands": {
+      "title": "Comandos para copiar estas músicas",
+      "windows": "Windows",
+      "macLinux": "macOS / Linux",
+      "hintWindows": "Abra o PowerShell e cole: as músicas são copiadas para a pasta \"{folder}\" na sua pasta de usuário. Nada é movido nem apagado.",
+      "hintMacLinux": "Abra o Terminal e cole: as músicas são copiadas para a pasta \"{folder}\" na sua pasta pessoal. Nada é movido nem apagado.",
+      "copy": "Copiar comandos ({count} músicas)",
+      "copied": "Comandos de {count} músicas copiados"
     }
   },
   "auth": {

@@ -158,6 +158,15 @@
       "insteadOf": "folder instead of",
       "copiedToClipboard": "Copied to clipboard",
       "yourUsername": "you"
+    },
+    "copyCommands": {
+      "title": "Commands to copy these songs",
+      "windows": "Windows",
+      "macLinux": "macOS / Linux",
+      "hintWindows": "Open PowerShell and paste: the songs are copied to the \"{folder}\" folder in your user folder. Nothing is moved or deleted.",
+      "hintMacLinux": "Open Terminal and paste: the songs are copied to the \"{folder}\" folder in your home folder. Nothing is moved or deleted.",
+      "copy": "Copy commands ({count} songs)",
+      "copied": "Copied the commands for {count} songs"
     }
   },
   "auth": {

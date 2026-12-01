@@ -158,6 +158,15 @@
       "insteadOf": "anstatt",
       "copiedToClipboard": "In die Zwischenablage kopiert",
       "yourUsername": "Ihr Benutzername"
+    },
+    "copyCommands": {
+      "title": "Befehle zum Kopieren dieser Songs",
+      "windows": "Windows",
+      "macLinux": "macOS / Linux",
+      "hintWindows": "PowerShell öffnen und einfügen: Die Songs werden in den Ordner „{folder}“ in deinem Benutzerordner kopiert. Nichts wird verschoben oder gelöscht.",
+      "hintMacLinux": "Terminal öffnen und einfügen: Die Songs werden in den Ordner „{folder}“ in deinem Home-Ordner kopiert. Nichts wird verschoben oder gelöscht.",
+      "copy": "Befehle kopieren ({count} Songs)",
+      "copied": "Befehle für {count} Songs kopiert"
     }
   },
   "auth": {
