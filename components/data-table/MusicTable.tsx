@@ -53,6 +53,7 @@ import {
   ComboboxEmpty,
 } from "@/components/ui/combobox";
 import { useGenres } from "@/hooks/use-genres";
+import { emitFavoriteChange, onFavoriteChange, requestToggleFavorite } from "@/lib/favorites";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { ProviderMusic, PaginatedResponse } from "@/types";
 import { DifficultyMedal } from "@/components/ui/difficulty-medal";
@@ -828,22 +829,10 @@ export default function MusicTable({
     );
 
     try {
-      const response = await fetch("/api/favorites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ songId }),
-      });
-
-      if (!response.ok) throw new Error("Failed to toggle favorite");
-
-      const { isFavorited } = await response.json();
-      // Sync with server response
-      setData((prev) =>
-        prev.map((m) =>
-          m.id === songId ? { ...m, favorited: isFavorited } : m,
-        ),
-      );
-      return isFavorited as boolean;
+      const isFavorited = await requestToggleFavorite(songId);
+      // Sync with server response (the listener below applies it here and in the song detail)
+      emitFavoriteChange({ songId, isFavorited });
+      return isFavorited;
     } catch {
       // Revert optimistic update
       setData((prev) =>
@@ -854,6 +843,19 @@ export default function MusicTable({
       throw new Error("Failed to toggle favorite");
     }
   }, []);
+
+  // A favorite toggled elsewhere (the song detail card) updates the row too
+  useEffect(
+    () =>
+      onFavoriteChange(({ songId, isFavorited }) =>
+        setData((prev) =>
+          prev.some((m) => m.id === songId && !!m.favorited !== isFavorited)
+            ? prev.map((m) => (m.id === songId ? { ...m, favorited: isFavorited } : m))
+            : prev,
+        ),
+      ),
+    [],
+  );
 
   const handleSort = (column: string) => {
     // User is explicitly choosing a sort, clear the auto-switch ref

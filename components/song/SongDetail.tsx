@@ -1,6 +1,12 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { ProviderMusic } from "@/types";
+import { useSession } from "@/lib/auth-client";
+import { emitFavoriteChange, onFavoriteChange, requestToggleFavorite } from "@/lib/favorites";
+import { spawnParticles } from "@/components/data-table/SongActions";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "@/hooks/use-translations";
 import {
   Card,
@@ -45,12 +51,73 @@ interface SongDetailProps {
   }) => void;
 }
 
+/** Heart toggle for the song shown in the card; follows changes made in the table rows too. */
+function FavoriteButton({ songId, initial }: { songId: string; initial: boolean }) {
+  const { t } = useTranslations();
+  const [favorited, setFavorited] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const heartRef = useRef<SVGSVGElement>(null);
+
+  useEffect(
+    () => onFavoriteChange((c) => c.songId === songId && setFavorited(c.isFavorited)),
+    [songId],
+  );
+
+  const toggle = useCallback(async () => {
+    if (busy) return;
+    const next = !favorited;
+    if (next && btnRef.current) {
+      spawnParticles(btnRef.current);
+      heartRef.current?.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(1.4)" }, { transform: "scale(0.9)" }, { transform: "scale(1)" }],
+        { duration: 350, easing: "ease-out" },
+      );
+    }
+    setFavorited(next); // optimistic
+    setBusy(true);
+    try {
+      const isFavorited = await requestToggleFavorite(songId);
+      emitFavoriteChange({ songId, isFavorited });
+      toast.success(isFavorited ? t("songActions.addedToFavorites") : t("songActions.removedFromFavorites"));
+    } catch {
+      setFavorited(!next);
+      toast.error(t("songActions.failedToUpdateFavorites"));
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, favorited, songId, t]);
+
+  const label = favorited ? t("songActions.removeFromFavorites") : t("songActions.addToFavorites");
+  return (
+    <Button
+      ref={btnRef}
+      variant="ghost"
+      size="icon-sm"
+      onClick={toggle}
+      aria-label={label}
+      aria-pressed={favorited}
+      title={label}
+      className="size-10 sm:size-8"
+    >
+      <Heart
+        ref={heartRef}
+        className={cn(
+          "h-5 w-5 transition-colors duration-300 sm:h-4 sm:w-4",
+          favorited ? "fill-red-500 text-red-500" : "text-foreground",
+        )}
+      />
+    </Button>
+  );
+}
+
 export default function SongDetail({
   song,
   onClose,
   onApplyFilters,
 }: SongDetailProps) {
   const { t } = useTranslations();
+  const { data: session } = useSession();
 
   if (!song) return null;
 
@@ -60,7 +127,10 @@ export default function SongDetail({
         <CardTitle className="text-sm font-semibold">
           {t("songDetail.title")}
         </CardTitle>
-        <CardAction>
+        <CardAction className="flex items-center gap-1">
+          {session?.user && song.id && (
+            <FavoriteButton key={song.id} songId={song.id} initial={!!song.favorited} />
+          )}
           <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t("a11y.close")}>
             <X className="h-4 w-4" />
           </Button>
@@ -147,15 +217,6 @@ export default function SongDetail({
             >
               <CheckCircle className="h-3 w-3 mr-1" />
               {t("songDetail.installed")}
-            </Badge>
-          )}
-          {song.favorited && (
-            <Badge
-              variant="default"
-              className="text-xs bg-red-500 hover:bg-red-600"
-            >
-              <Heart className="h-3 w-3 mr-1" />
-              {t("songDetail.favorited")}
             </Badge>
           )}
         </div>
