@@ -1,7 +1,10 @@
 // Re-keys stored songs with the current `songKey` and merges the songs that end up sharing a key.
+// A song whose title lost characters upstream ("N?o Deixo N?o") also joins the single song of the same
+// artist it could have been ("Não Deixo Não"), and a merged song keeps the clean spelling.
 // The plan is pure; `applyRekey` runs it inside the caller's transaction (scripts/dedupe-names.ts).
 
 import type { Queryable } from "@/services/names/merge-apply";
+import { preferUnlossy } from "@/services/names/name-key";
 import { songKey } from "./normalize";
 
 export interface StoredSong {
@@ -29,12 +32,16 @@ export interface SongMerge {
   /** Metadata the kept song lacks and a merged one has. */
   fill: Fill;
   titles: string[];
+  /** "key" = same songKey; "lossy" = a title with lost characters matched exactly one other song. */
+  reason: "key" | "lossy";
 }
 
 export interface RekeyPlan {
   merges: SongMerge[];
   /** Kept songs whose stored key changes. */
   keyUpdates: { id: string; key: string }[];
+  /** Kept songs whose title had lost characters and a merged song has the clean spelling. */
+  titleUpdates: { id: string; title: string }[];
 }
 
 const metadata = (s: StoredSong) => FILLABLE.filter((f) => s[f] !== null).length;
@@ -46,6 +53,17 @@ const better = (a: StoredSong, b: StoredSong) =>
   a.createdAt.getTime() - b.createdAt.getTime() ||
   a.id.localeCompare(b.id);
 
+const LOST = /[?\uFFFD]/;
+
+/** The clean spelling of `lossy` among `titles`, if one of them is what it lost characters from. */
+function cleanTitle(lossy: string, titles: string[]): string | null {
+  if (!LOST.test(lossy)) return null;
+  return titles.find((t) => t !== lossy && preferUnlossy(lossy, t) === t) ?? null;
+}
+
+/** Artist part of a song key (the title part has no "|": keyText drops punctuation). */
+const artistPart = (key: string) => key.slice(key.indexOf("|") + 1);
+
 export function planRekey(songs: StoredSong[]): RekeyPlan {
   const byKey = new Map<string, StoredSong[]>();
   for (const s of songs) {
@@ -55,8 +73,31 @@ export function planRekey(songs: StoredSong[]): RekeyPlan {
     else byKey.set(key, [s]);
   }
 
+  // Groups whose titles all lost characters join the single other group of the same artist they match.
+  const keysByArtist = new Map<string, string[]>();
+  for (const key of byKey.keys()) {
+    const list = keysByArtist.get(artistPart(key));
+    if (list) list.push(key);
+    else keysByArtist.set(artistPart(key), [key]);
+  }
+  const lossyInto = new Map<string, string>();
+  for (const [key, members] of byKey) {
+    if (!members.every((m) => LOST.test(m.title))) continue;
+    const candidates = keysByArtist
+      .get(artistPart(key))!
+      .filter((k) => k !== key && members.some((m) => cleanTitle(m.title, byKey.get(k)!.map((o) => o.title))));
+    if (candidates.length === 1) lossyInto.set(key, candidates[0]);
+  }
+  for (const [from, to] of lossyInto) {
+    if (lossyInto.has(to)) continue; // never fold into a group that is itself folded
+    byKey.get(to)!.push(...byKey.get(from)!);
+    byKey.delete(from);
+  }
+  const lossyTargets = new Set([...lossyInto].filter(([, to]) => !lossyInto.has(to)).map(([, to]) => to));
+
   const merges: SongMerge[] = [];
   const keyUpdates: RekeyPlan["keyUpdates"] = [];
+  const titleUpdates: RekeyPlan["titleUpdates"] = [];
   for (const [key, members] of byKey) {
     const [keep, ...losers] = [...members].sort(better);
     if (losers.length > 0) {
@@ -66,17 +107,27 @@ export function planRekey(songs: StoredSong[]): RekeyPlan {
         const donor = losers.find((l) => l[f] !== null);
         if (donor) Object.assign(fill, { [f]: donor[f] });
       }
-      merges.push({ key, keepId: keep.id, loserIds: losers.map((l) => l.id), fill, titles: members.map((m) => m.title) });
+      merges.push({
+        key,
+        keepId: keep.id,
+        loserIds: losers.map((l) => l.id),
+        fill,
+        titles: members.map((m) => m.title),
+        reason: lossyTargets.has(key) ? "lossy" : "key",
+      });
+      const title = cleanTitle(keep.title, losers.map((l) => l.title));
+      if (title) titleUpdates.push({ id: keep.id, title });
     }
     if (keep.key !== key) keyUpdates.push({ id: keep.id, key });
   }
-  return { merges, keyUpdates };
+  return { merges, keyUpdates, titleUpdates };
 }
 
 export interface RekeyReport {
   songs: number;
   merged: number;
   keysChanged: number;
+  titlesFixed: number;
   plan: RekeyPlan;
 }
 
@@ -158,5 +209,20 @@ export async function applyRekey(db: Queryable): Promise<RekeyReport> {
     );
   }
 
-  return { songs: songs.length, merged: pairs.length, keysChanged: plan.keyUpdates.length, plan };
+  if (plan.titleUpdates.length > 0) {
+    await db.query(
+      `UPDATE song s SET title = v.title
+         FROM (SELECT unnest($1::text[]) AS id, unnest($2::text[]) AS title) v
+        WHERE s.id = v.id`,
+      [plan.titleUpdates.map((u) => u.id), plan.titleUpdates.map((u) => u.title)],
+    );
+  }
+
+  return {
+    songs: songs.length,
+    merged: pairs.length,
+    keysChanged: plan.keyUpdates.length,
+    titlesFixed: plan.titleUpdates.length,
+    plan,
+  };
 }

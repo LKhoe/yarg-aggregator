@@ -7,6 +7,7 @@ import {
   lossyPattern,
   nameKey,
   pickWinner,
+  preferUnlossy,
 } from "./name-key";
 
 // Spellings below were seen in the production database.
@@ -137,5 +138,36 @@ describe("pickWinner", () => {
     expect(pickWinner([{ id: "a", name: "MERCYME", songs: 1 }, { id: "b", name: "MercyMe", songs: 1 }]).displayName).toBe(
       "MercyMe",
     );
+  });
+});
+
+// Pairs below were served by Rhythmverse (file metadata vs. song record).
+describe("preferUnlossy", () => {
+  it("takes the clean spelling when the lossy one only lost characters", () => {
+    expect(preferUnlossy("N?o Deixo N?o", "Não Deixo Não")).toBe("Não Deixo Não");
+    expect(preferUnlossy("Dan??a da M??ozinha (Live)", "Dança da Mãozinha (Live)")).toBe("Dança da Mãozinha (Live)");
+    expect(preferUnlossy("?Grrrr!", "¡Grrrr!")).toBe("¡Grrrr!");
+    expect(preferUnlossy("Black Raison d'??tre", "Black Raison d'être")).toBe("Black Raison d'être");
+    expect(preferUnlossy("At Dawn (?? ????)", "At Dawn (На заре)")).toBe("At Dawn (На заре)");
+    expect(preferUnlossy("Un Besito m?s", "Un Besito Más")).toBe("Un Besito Más");
+    expect(preferUnlossy("Mot\uFFFDrhead", "Motörhead")).toBe("Motörhead");
+  });
+
+  it("keeps the original when the other text is different or also lossy", () => {
+    expect(preferUnlossy("?Con qui?n se queda el perro?", "Jesse & Joy")).toBe("?Con qui?n se queda el perro?");
+    expect(preferUnlossy("Alliance (??????)", "Alliance")).toBe("Alliance (??????)");
+    expect(preferUnlossy("N?o Deixo N?o", "Nao Deixo Nao")).toBe("N?o Deixo N?o"); // ASCII can't be what was lost
+    expect(preferUnlossy("Caf? Tacvba", "Caf\uFFFD Tacvba")).toBe("Caf? Tacvba");
+    expect(preferUnlossy("N?o", null)).toBe("N?o");
+    expect(preferUnlossy("Na�ve", "Na?ve")).toBe("Na�ve");
+    expect(preferUnlossy("?Con qui?n se queda el perro?", "?Con Qui?n Se Queda El Perro?")).toBe(
+      "?Con qui?n se queda el perro?",
+    );
+  });
+
+  it("leaves text without lost characters alone", () => {
+    expect(preferUnlossy("Do You Realize??", "Do You Realize??")).toBe("Do You Realize??");
+    expect(preferUnlossy("Song", "Other Song")).toBe("Song");
+    expect(preferUnlossy("Why?", "Why!")).toBe("Why?");
   });
 });

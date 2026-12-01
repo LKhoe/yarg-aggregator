@@ -61,6 +61,27 @@ export function hasLossyChars(text: string): boolean {
 }
 
 /**
+ * Picks `clean` when `lossy` is the same text with characters lost upstream: every run of n "?" / U+FFFD
+ * stands for 1..n characters (one per UTF-8 byte at most: "ã" → "??", Latin-1 "ã" → "?"), the rest must
+ * match ignoring case. Otherwise `lossy` is kept: a different text is never swapped in.
+ * E.g. ("N?o Deixo N?o", "Não Deixo Não") → "Não Deixo Não"; ("Am I FRENZY??", "Am I FRENZY??") unchanged.
+ */
+export function preferUnlossy(lossy: string, clean: string | null | undefined): string {
+  if (!clean || clean === lossy || !/[?�]/.test(lossy) || /�/.test(clean)) return lossy;
+  // The clean text must restore at least one character ("Na�ve" → "Na?ve" or a mere change of case is not a fix)
+  const lost = (text: string) => text.match(/[?�]/g)?.length ?? 0;
+  if (lost(clean) >= lost(lossy)) return lossy;
+  const source = lossy
+    .split(/([?�]+)/)
+    // A run matches non-ASCII characters, or "?" itself when the clean text has a real one
+    .map((part, i) =>
+      i % 2 === 1 ? `[^\\x00-\\x3e\\x40-\\x7f]{1,${part.length}}` : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    )
+    .join("");
+  return new RegExp(`^${source}$`, "iu").test(clean.normalize("NFC")) ? clean : lossy;
+}
+
+/**
  * Identity key, levels 1–4: case, Latin accents and punctuation are ignored; "&", "," and "+" are kept
  * (they separate collaborators, level 5). Never empty: a name made only of symbols ("!!!") keys on itself.
  */
