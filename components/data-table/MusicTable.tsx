@@ -560,7 +560,8 @@ export default function MusicTable({
   const { nonFavoriteLists, addSongToList } = useUserLists(isAuthenticated);
 
   // Genre combobox data
-  const { genres: genreOptions } = useGenres();
+  // Genre combobox data: inside a list, only the genres its songs have
+  const { genres: genreOptions } = useGenres(scopeListId);
 
   // Track the sort the user had before we auto-switched to relevance
   const sortBeforeQueryRef = useRef<{

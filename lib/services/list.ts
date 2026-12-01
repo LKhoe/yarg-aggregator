@@ -1,8 +1,9 @@
 import { db } from "@/lib/db";
 import { songList, songListItem, song, artist, album, downloadUrl, userProfile, installationSong } from "@/lib/db/schema";
-import { eq, and, or, desc, inArray, ne, ilike, count } from "drizzle-orm";
+import { eq, and, or, desc, inArray, ne, ilike, count, sql } from "drizzle-orm";
 import type { SongList, SongListItem, Song } from "@/lib/db/schema";
 import { escapeLikePattern } from "@/lib/validation";
+import { pickCovers } from "@/lib/explore";
 
 export type ListWithItemCount = SongList & {
   itemCount: number;
@@ -63,6 +64,51 @@ export class ListService {
       .groupBy(songList.id);
 
     return rows.map((row) => ({ ...row, itemCount: Number(row.itemCount) }));
+  }
+
+  /**
+   * Album covers of the first songs added to each of the user's lists (for a 2×2 mosaic),
+   * keyed by list id. Lists without covers are absent. Fixed SQL; the user id is a bound parameter.
+   */
+  static async getUserListCovers(userId: string, max = 4): Promise<Map<string, string[]>> {
+    const rows = await db.execute<{ id: string; covers: (string | null)[] | null }>(sql`
+      SELECT sl.id, c.covers
+      FROM song_list sl
+      CROSS JOIN LATERAL (
+        SELECT array_agg(x.url ORDER BY x.added_at, x.item_id) AS covers FROM (
+          SELECT s.album_image_url AS url, sli.added_at, sli.id AS item_id
+          FROM song_list_item sli
+          JOIN song s ON s.id = sli.song_id
+          WHERE sli.list_id = sl.id AND s.album_image_url IS NOT NULL
+          ORDER BY sli.added_at, sli.id
+          LIMIT ${max * 3}
+        ) x
+      ) c
+      WHERE sl.user_id = ${userId}
+    `);
+    const out = new Map<string, string[]>();
+    for (const r of Array.from(rows)) {
+      const covers = pickCovers(r.covers, max);
+      if (covers.length) out.set(r.id, covers);
+    }
+    return out;
+  }
+
+  /**
+   * Genre names present in a list the viewer may see (public, or their own); empty otherwise.
+   * Fixed SQL; every value is a bound parameter.
+   */
+  static async getListGenres(listId: string, viewerId: string | null): Promise<string[]> {
+    const rows = await db.execute<{ name: string }>(sql`
+      SELECT DISTINCT g.name
+      FROM song_list_item sli
+      JOIN song_list sl ON sl.id = sli.list_id
+      JOIN song s ON s.id = sli.song_id
+      JOIN genre g ON g.id = s.genre_id
+      WHERE sl.id = ${listId} AND (sl.is_public OR sl.user_id = ${viewerId})
+      ORDER BY g.name
+    `);
+    return Array.from(rows).map((r) => r.name);
   }
 
   static async getPublicLists(userId: string): Promise<ListWithItemCount[]> {

@@ -47,7 +47,7 @@ describe("declared policies", () => {
     ["music", "POST", "public", "music-batch"],
     ["auth/[...all]", "POST", "public", "auth"],
     ["users/[username]", "GET", "public", null],
-    ["genres", "GET", "public", null],
+    ["genres", "GET", "optional", null],
   ] as const)("%s %s", async (path, method, auth, limit) => {
     expect(await policy(path, method)).toMatchObject({ auth, rateLimit: limit });
   });
