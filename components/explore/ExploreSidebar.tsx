@@ -41,7 +41,7 @@ export function ExploreSidebar({
     <nav
       aria-label={t("explore.library")}
       className={cn(
-        "flex h-full flex-col rounded-xl border border-border/50 bg-card/70 backdrop-blur-sm transition-[width] duration-200",
+        "glass flex h-full flex-col rounded-2xl transition-[width] duration-200",
         collapsed ? "w-[76px]" : "w-[76px] xl:w-64",
       )}
     >

@@ -34,7 +34,8 @@
   "welcome": {
     "title": "YARGアグリゲーターへようこそ",
     "description": "Enchor.usとRhythmverseから音楽チャートを閲覧、検索、ダウンロード。",
-    "songsCount": "曲がフィルタリングされました"
+    "songsCount": "曲がフィルタリングされました",
+    "explore": "音楽を探す"
   },
   "device": {
     "notRegistered": "未登録",

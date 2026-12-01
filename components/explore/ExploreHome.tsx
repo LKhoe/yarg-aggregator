@@ -82,7 +82,7 @@ export function ExploreHome({ data, loading, error, onRetry, recent, lists, onOp
             onClick={() => setChip(c)}
             className={cn(
               "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-              chip === c ? "bg-foreground text-background" : "bg-foreground/10 hover:bg-foreground/15",
+              chip === c ? "border border-transparent bg-foreground text-background" : "glass-tile",
             )}
           >
             {t(`explore.chips.${c}`)}
@@ -108,7 +108,7 @@ export function ExploreHome({ data, loading, error, onRetry, recent, lists, onOp
                   key={s.key}
                   type="button"
                   onClick={() => onOpen(s.collection)}
-                  className="group flex h-14 items-center gap-3 overflow-hidden rounded-md bg-foreground/5 pr-3 text-left transition-colors hover:bg-foreground/10 sm:h-16"
+                  className="glass-tile group flex h-14 items-center gap-3 overflow-hidden rounded-lg pr-3 text-left sm:h-16"
                 >
                   <div className="w-14 shrink-0 sm:w-16">{s.art}</div>
                   <span className="line-clamp-2 text-xs font-bold sm:text-sm">{s.title}</span>

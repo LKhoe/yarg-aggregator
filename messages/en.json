@@ -34,7 +34,8 @@
   "welcome": {
     "title": "Welcome to YARG Aggregator",
     "description": "Browse, search, and download music charts from Enchor.us and Rhythmverse.",
-    "songsCount": "songs filtered"
+    "songsCount": "songs filtered",
+    "explore": "Explore music"
   },
   "device": {
     "notRegistered": "Not registered",
