@@ -1,5 +1,6 @@
 import type { ProviderMusic } from "@/types";
 import { decode } from "he";
+import { preferUnlossy } from "@/services/names/name-key";
 import { InvalidResponseError, ProviderFetchError } from "./http";
 import {
   EntryError,
@@ -79,6 +80,10 @@ const text = (value: unknown) => {
   return raw === null ? null : optionalText(decode(raw));
 };
 
+/** The file's value, unless it is a lossy copy of the song record's value */
+const pick = (fromFile: string | null, fromData: string | null) =>
+  fromFile === null ? fromData : preferUnlossy(fromFile, fromData);
+
 function coverUrl(albumArt: unknown) {
   const path = optionalText(albumArt);
   if (!path) return "";
@@ -91,9 +96,10 @@ export function parseRhythmverseSong(entry: RhythmVerseSongEntry): ProviderMusic
   const file = entry.file;
   if (!file || typeof file !== "object") throw new EntryError("Missing file data");
 
-  // Prefer file data, fallback to data
-  const name = requireText(text(file.file_title) ?? text(data.title), "title");
-  const artist = requireText(text(file.file_artist) ?? text(data.artist), "artist");
+  // Prefer file data, fallback to data. The file's fields come from the uploaded chart's metadata and
+  // sometimes lost their non-ASCII characters ("N?o Deixo N?o"); the song record keeps them ("Não Deixo Não").
+  const name = requireText(pick(text(file.file_title), text(data.title)), "title");
+  const artist = requireText(pick(text(file.file_artist), text(data.artist)), "artist");
   const downloadUrl = requireText(file.download_page_url_full, "download link");
 
   const drums = parseDifficulty(data.diff_drums) ?? parseDifficulty(file.diff_drums);
@@ -114,7 +120,7 @@ export function parseRhythmverseSong(entry: RhythmVerseSongEntry): ProviderMusic
   return {
     name,
     artist,
-    album: text(file.file_album) ?? text(data.album),
+    album: pick(text(file.file_album), text(data.album)),
     coverUrl: coverUrl(data.album_art),
     downloadUrls: [{ url: downloadUrl, source: "rhythmverse" }],
     sourceUpdatedAt: parseDate(file.update_date) ?? parseDate(file.record_updated),

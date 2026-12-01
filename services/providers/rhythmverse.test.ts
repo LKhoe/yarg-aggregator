@@ -3,6 +3,7 @@ import { ProviderFetchError } from "./http";
 import {
   RHYTHMVERSE_MAX_RECORDS,
   mapRhythmversePage,
+  parseRhythmverseSong,
   rhythmverseAdapter,
   type RhythmVerseSongEntry,
 } from "./rhythmverse";
@@ -99,5 +100,23 @@ describe("rhythmverse listing past the API cap", () => {
     const parse = () => rhythmverseAdapter.parsePage(fakeApi(41_746)(request), request);
     expect(parse).toThrow(ProviderFetchError);
     expect(parse).toThrow(/served page 250 instead of 300/);
+  });
+});
+
+describe("parseRhythmverseSong", () => {
+  it("uses the song record when the file's metadata lost its accents", () => {
+    const e = entry(1);
+    e.data = { ...e.data, title: "Não Deixo Não", artist: "Mano Walter", album: "Coisa de Louco EP" };
+    e.file = { ...e.file, file_title: "N?o Deixo N?o", file_artist: "Mano Walter", file_album: "Coisa de Louco EP" };
+    const song = parseRhythmverseSong(e);
+    expect(song.name).toBe("Não Deixo Não");
+    expect(song.album).toBe("Coisa de Louco EP");
+  });
+
+  it("keeps the file's own title when the record says something else", () => {
+    const e = entry(2);
+    e.data = { ...e.data, title: "Another Title" };
+    e.file = { ...e.file, file_title: "Title?" };
+    expect(parseRhythmverseSong(e).name).toBe("Title?");
   });
 });
