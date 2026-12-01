@@ -122,6 +122,9 @@ export function pickCovers(urls: (string | null | undefined)[] | null | undefine
   return out;
 }
 
+/** Name the Favorites list's art is coloured by, so the sidebar, tiles and header share one colour. */
+export const FAVORITES_ART = "favorites";
+
 /** Hue (0–359) derived from a name: each card gets its own stable colour. */
 export function hueFor(name: string): number {
   let h = 0;

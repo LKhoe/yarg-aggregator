@@ -5,6 +5,7 @@ import { PanelLeftClose, PanelLeftOpen, Library } from "lucide-react";
 import { useTranslations } from "@/hooks/use-translations";
 import { CoverArt } from "@/components/explore/CoverArt";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FAVORITES_ART } from "@/lib/explore";
 import { cn } from "@/lib/utils";
 
 export interface SidebarList {
@@ -12,6 +13,7 @@ export interface SidebarList {
   name: string;
   isFavorites: boolean;
   itemCount: number;
+  covers?: string[];
 }
 
 interface ExploreSidebarProps {
@@ -88,7 +90,8 @@ export function ExploreSidebar({
                 >
                   <div className="w-12 shrink-0">
                     <CoverArt
-                      name={list.isFavorites ? "favorites" : list.name}
+                      name={list.isFavorites ? FAVORITES_ART : list.name}
+                      covers={list.isFavorites ? [] : list.covers}
                       icon={list.isFavorites ? "heart" : "list"}
                       sizes="48px"
                       className="shadow-none"

@@ -7,7 +7,7 @@ import { Shelf, ShelfCard } from "@/components/explore/Shelf";
 import type { SidebarList } from "@/components/explore/ExploreSidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import type { ExploreCollection, ExploreData } from "@/lib/explore";
+import { FAVORITES_ART, type ExploreCollection, type ExploreData } from "@/lib/explore";
 import type { ProviderMusic } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function ExploreHome({ data, loading, error, onRetry, recent, lists, onOp
     ...lists.slice(0, 4).map((l) => ({
       key: `list:${l.id}`,
       title: l.isFavorites ? t("explore.favorites") : l.name,
-      art: <CoverArt name={l.isFavorites ? "favorites" : l.name} icon={l.isFavorites ? "heart" : "list"} sizes="64px" className="rounded-none shadow-none" />,
+      art: <CoverArt name={l.isFavorites ? FAVORITES_ART : l.name} covers={l.isFavorites ? [] : l.covers} icon={l.isFavorites ? "heart" : "list"} sizes="64px" className="rounded-none shadow-none" />,
       collection: { kind: "list" as const, value: l.id },
     })),
     {

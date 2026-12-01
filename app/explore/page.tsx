@@ -23,6 +23,7 @@ import { useSession } from "@/lib/auth-client";
 import {
   collectionKey,
   collectionQuery,
+  FAVORITES_ART,
   normalizeSearchTerm,
   parseCollection,
   type ExploreCollection,
@@ -190,7 +191,8 @@ function ExploreContent() {
         };
       case "list": {
         const l = lists.find((x) => x.id === collection.value);
-        return { title: l ? (l.isFavorites ? t("explore.favorites") : l.name) : t("explore.kind.list"), covers: [] };
+        if (l?.isFavorites) return { title: t("explore.favorites"), covers: [], artName: FAVORITES_ART, icon: "heart" as const };
+        return { title: l?.name ?? t("explore.kind.list"), covers: l?.covers ?? [], icon: "list" as const };
       }
       case "origin":
         return { title: t("explore.brazil.title"), covers: d?.brazil?.covers ?? [] };
@@ -251,6 +253,8 @@ function ExploreContent() {
                     collection={collection}
                     title={header.title}
                     covers={header.covers}
+                    artName={"artName" in header ? header.artName : undefined}
+                    icon={"icon" in header ? header.icon : undefined}
                     onBack={goHome}
                     onSongSelect={onSongSelect}
                     externalFilter={externalFilter}

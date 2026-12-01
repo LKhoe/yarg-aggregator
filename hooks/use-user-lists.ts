@@ -9,6 +9,8 @@ interface UserList {
   isFavorites: boolean;
   isPublic: boolean;
   itemCount: number;
+  /** Covers of the first songs in the list (up to 4), for the mosaic. */
+  covers?: string[];
 }
 
 export function useUserLists(isAuthenticated: boolean) {

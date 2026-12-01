@@ -18,16 +18,29 @@ interface CollectionViewProps {
   collection: ExploreCollection;
   title: string;
   covers: string[];
+  /** Name the colours are derived from (defaults to the title). */
+  artName?: string;
+  /** Icon shown when there are no covers (lists only). */
+  icon?: "list" | "heart";
   onBack: () => void;
   onSongSelect: (event: SongSelectEvent) => void;
   externalFilter: { artist?: string; genre?: string; album?: string; charter?: string } | null;
 }
 
 /** A card opened in place: a coloured header like a playlist page, then the music table already filtered. */
-export function CollectionView({ collection, title, covers, onBack, onSongSelect, externalFilter }: CollectionViewProps) {
+export function CollectionView({
+  collection,
+  title,
+  covers,
+  artName,
+  icon,
+  onBack,
+  onSongSelect,
+  externalFilter,
+}: CollectionViewProps) {
   const { t } = useTranslations();
   const [total, setTotal] = useState<number | null>(null);
-  const hue = hueFor(title);
+  const hue = hueFor(artName ?? title);
   const scope =
     collection.kind === "decade"
       ? { decade: collection.value }
@@ -56,10 +69,10 @@ export function CollectionView({ collection, title, covers, onBack, onSongSelect
         <div className="flex items-end gap-4 sm:gap-6">
           <div className="w-28 shrink-0 sm:w-44">
             <CoverArt
-              name={title}
+              name={artName ?? title}
               covers={covers}
               round={collection.kind === "artist"}
-              icon={collection.kind === "list" ? "list" : "music"}
+              icon={icon ?? (collection.kind === "list" ? "list" : "music")}
               label={collection.kind === "decade" ? decadeShort(collection.value) : undefined}
               sizes="176px"
               className="shadow-2xl shadow-black/40"

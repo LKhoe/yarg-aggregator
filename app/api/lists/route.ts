@@ -5,7 +5,10 @@ import { ListService } from "@/lib/services/list";
 const NAME_ERROR = "Name must be between 1 and 50 characters";
 
 export const GET = route({ label: "GET /api/lists", auth: "user", failure: "Failed to fetch lists" }, async ({ user }) => {
-  const lists = await ListService.getUserLists(user.id);
+  const [lists, covers] = await Promise.all([
+    ListService.getUserLists(user.id),
+    ListService.getUserListCovers(user.id),
+  ]);
 
   return lists.map((list) => ({
     id: list.id,
@@ -14,6 +17,7 @@ export const GET = route({ label: "GET /api/lists", auth: "user", failure: "Fail
     isFavorites: list.isFavorites,
     isPublic: list.isPublic,
     itemCount: list.itemCount,
+    covers: covers.get(list.id) ?? [],
     createdAt: list.createdAt,
     updatedAt: list.updatedAt,
   }));
