@@ -158,6 +158,15 @@
       "insteadOf": "au lieu de",
       "copiedToClipboard": "Copié dans le presse-papiers",
       "yourUsername": "vous"
+    },
+    "copyCommands": {
+      "title": "Commandes pour copier ces morceaux",
+      "windows": "Windows",
+      "macLinux": "macOS / Linux",
+      "hintWindows": "Ouvrez PowerShell et collez : les morceaux sont copiés dans le dossier « {folder} » de votre dossier utilisateur. Rien n'est déplacé ni supprimé.",
+      "hintMacLinux": "Ouvrez le Terminal et collez : les morceaux sont copiés dans le dossier « {folder} » de votre dossier personnel. Rien n'est déplacé ni supprimé.",
+      "copy": "Copier les commandes ({count} morceaux)",
+      "copied": "Commandes de {count} morceaux copiées"
     }
   },
   "auth": {

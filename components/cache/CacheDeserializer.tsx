@@ -47,6 +47,7 @@ import { serializeInstalledSong } from "@/services/songs/serialization";
 import { songKey } from "@/services/songs/normalize";
 import { useTranslations } from "@/hooks/use-translations";
 import Image from "next/image";
+import { CopyCommands } from "./CopyCommands";
 
 interface SongDetail {
   title: string;
@@ -200,6 +201,11 @@ export default function CacheDeserializer() {
       }))
       .filter((s) => s.instrumentCount < 4);
   }, [songs]);
+
+  const lowInstrumentPaths = useMemo(
+    () => lowInstrumentSongs.map((e) => e.directory).filter(Boolean),
+    [lowInstrumentSongs],
+  );
 
   // Local installations state — fetched lazily when songs are loaded
   const [installations, setInstallations] = useState<Installation[]>([]);
@@ -611,7 +617,7 @@ export default function CacheDeserializer() {
                       className="w-full text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/10"
                       onClick={() => {
                         navigator.clipboard.writeText(
-                          pathsToDelete.sort().join("\n"),
+                          [...pathsToDelete].sort().join("\n"),
                         );
                         toast.success(
                           t("cacheDeserializer.duplicates.copiedPaths", {
@@ -625,6 +631,12 @@ export default function CacheDeserializer() {
                         count: pathsToDelete.length,
                       })}
                     </Button>
+                  )}
+                  {pathsToDelete.length > 0 && (
+                    <CopyCommands
+                      paths={pathsToDelete}
+                      folderName="YARG Duplicates"
+                    />
                   )}
                 </div>
               </CollapsibleContent>
@@ -705,6 +717,12 @@ export default function CacheDeserializer() {
                           .length,
                       })}
                     </Button>
+                  )}
+                  {lowInstrumentPaths.length > 0 && (
+                    <CopyCommands
+                      paths={lowInstrumentPaths}
+                      folderName="YARG Few Instruments"
+                    />
                   )}
                 </div>
               </CollapsibleContent>

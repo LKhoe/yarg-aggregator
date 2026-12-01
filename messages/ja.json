@@ -158,6 +158,15 @@
       "insteadOf": "の代わりに",
       "copiedToClipboard": "クリップボードにコピーしました",
       "yourUsername": "あなたのユーザー名"
+    },
+    "copyCommands": {
+      "title": "これらの曲をコピーするコマンド",
+      "windows": "Windows",
+      "macLinux": "macOS / Linux",
+      "hintWindows": "PowerShell を開いて貼り付けてください。曲はユーザーフォルダー内の「{folder}」フォルダーにコピーされます。移動や削除は行いません。",
+      "hintMacLinux": "ターミナルを開いて貼り付けてください。曲はホームフォルダー内の「{folder}」フォルダーにコピーされます。移動や削除は行いません。",
+      "copy": "コマンドをコピー（{count} 曲）",
+      "copied": "{count} 曲分のコマンドをコピーしました"
     }
   },
   "auth": {

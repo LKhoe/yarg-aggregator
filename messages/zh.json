@@ -158,6 +158,15 @@
       "insteadOf": "文件夹而不是",
       "copiedToClipboard": "已复制到剪贴板",
       "yourUsername": "您的用户名"
+    },
+    "copyCommands": {
+      "title": "复制这些歌曲的命令",
+      "windows": "Windows",
+      "macLinux": "macOS / Linux",
+      "hintWindows": "打开 PowerShell 并粘贴：歌曲会被复制到用户文件夹中的“{folder}”文件夹。不会移动或删除任何内容。",
+      "hintMacLinux": "打开终端并粘贴：歌曲会被复制到主文件夹中的“{folder}”文件夹。不会移动或删除任何内容。",
+      "copy": "复制命令（{count} 首歌曲）",
+      "copied": "已复制 {count} 首歌曲的命令"
     }
   },
   "auth": {
