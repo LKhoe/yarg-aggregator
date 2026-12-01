@@ -32,7 +32,7 @@ interface SongActionsProps {
 
 const PARTICLE_COUNT = 8;
 
-function spawnParticles(anchor: HTMLElement) {
+export function spawnParticles(anchor: HTMLElement) {
   const rect = anchor.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
