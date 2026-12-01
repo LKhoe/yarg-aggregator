@@ -34,7 +34,8 @@
   "welcome": {
     "title": "欢迎使用YARG聚合器",
     "description": "浏览、搜索和下载来自Enchor.us和Rhythmverse的音乐谱面。",
-    "songsCount": "首歌曲已筛选"
+    "songsCount": "首歌曲已筛选",
+    "explore": "探索音乐"
   },
   "device": {
     "notRegistered": "未注册",

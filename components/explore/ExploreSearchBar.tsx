@@ -48,7 +48,7 @@ export const ExploreSearchBar = forwardRef<HTMLInputElement, ExploreSearchBarPro
         aria-label={t("explore.search.placeholder")}
         enterKeyHint="search"
         autoComplete="off"
-        className="h-12 w-full rounded-full border border-border/50 bg-card/70 pl-12 pr-12 text-base backdrop-blur-sm transition-colors placeholder:text-muted-foreground hover:bg-card focus:border-foreground/40 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/30 [&::-webkit-search-cancel-button]:hidden"
+        className="glass h-12 w-full rounded-full pl-12 pr-12 text-base transition-colors placeholder:text-muted-foreground focus:border-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary/30 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button

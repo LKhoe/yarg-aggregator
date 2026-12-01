@@ -79,7 +79,7 @@ function ShelfArrow({ side, label, onClick }: { side: "left" | "right"; label: s
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={`absolute top-[35%] hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-lg ring-1 ring-border transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 md:flex ${side === "left" ? "left-1" : "right-1"}`}
+      className={`absolute top-[35%] hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full glass text-foreground opacity-0 transition-opacity group-hover/shelf:opacity-100 focus-visible:opacity-100 md:flex ${side === "left" ? "left-1" : "right-1"}`}
     >
       <Icon className="h-5 w-5" />
     </button>
@@ -99,7 +99,7 @@ export function ShelfCard({ title, subtitle, art, onClick }: ShelfCardProps) {
     <button
       type="button"
       onClick={onClick}
-      className="group/card w-36 shrink-0 snap-start rounded-lg p-2 text-left transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5 focus-visible:outline-none sm:w-44"
+      className="group/card w-36 shrink-0 snap-start rounded-xl p-2 text-left transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] focus-visible:outline-none sm:w-44"
     >
       <div className="transition-transform duration-200 group-hover/card:-translate-y-0.5">{art}</div>
       <p className="mt-2 truncate text-sm font-semibold">{title}</p>

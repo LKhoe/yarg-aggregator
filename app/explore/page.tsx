@@ -232,7 +232,7 @@ function ExploreContent() {
                 if (term) open({ kind: "search", value: term });
               }}
             />
-            <section className="min-h-[calc(100dvh-10rem)] min-w-0 overflow-hidden rounded-xl border border-border/50 bg-card/70 p-3 backdrop-blur-sm sm:p-6">
+            <section className="glass min-h-[calc(100dvh-10rem)] min-w-0 overflow-hidden rounded-2xl p-3 sm:p-6">
               {searchTerm ? (
                 <motion.div
                   key="search"
@@ -282,7 +282,7 @@ function ExploreContent() {
             </section>
           </div>
 
-          <aside className="sticky top-20 hidden h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-border/50 bg-card/70 p-4 backdrop-blur-sm scrollbar-thin lg:block">
+          <aside className="glass sticky top-20 hidden h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl p-4 scrollbar-thin lg:block">
             <AnimatePresence mode="wait">
               {detail ? (
                 <motion.div
@@ -330,6 +330,12 @@ export default function ExplorePage() {
     <InstallationProvider>
       <div className="min-h-screen noise-overlay page-glow">
         <BackgroundOrbs />
+        {/* Colour behind the glass panels, so the blur has something to frost */}
+        <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="absolute -left-32 top-24 h-[28rem] w-[28rem] rounded-full bg-[oklch(0.6_0.22_290/0.28)] blur-3xl" />
+          <div className="absolute -right-24 top-1/3 h-[24rem] w-[24rem] rounded-full bg-[oklch(0.65_0.18_200/0.22)] blur-3xl" />
+          <div className="absolute bottom-0 left-1/3 h-[22rem] w-[22rem] rounded-full bg-[oklch(0.7_0.17_40/0.18)] blur-3xl" />
+        </div>
         <Header />
         {/* useSearchParams needs a Suspense boundary */}
         <Suspense fallback={<div className="mx-auto h-96 max-w-[1800px] animate-pulse rounded-xl bg-muted" />}>

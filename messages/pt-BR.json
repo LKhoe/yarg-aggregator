@@ -34,7 +34,8 @@
   "welcome": {
     "title": "Bem-vindo ao YARG Aggregator",
     "description": "Navegue, pesquise e baixe partituras musicais do Enchor.us e Rhythmverse.",
-    "songsCount": "músicas filtradas"
+    "songsCount": "músicas filtradas",
+    "explore": "Explorar músicas"
   },
   "device": {
     "notRegistered": "Não registrado",

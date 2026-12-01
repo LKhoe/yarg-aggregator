@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight, Compass } from "lucide-react";
 import { useTranslations } from "@/hooks/use-translations";
 import { useCountUp } from "@/hooks/use-count-up";
 import { ParticleConstellation } from "@/components/effects/ParticleConstellation";
@@ -48,6 +50,15 @@ export default function Hero({ totalSongs }: HeroProps) {
           >
             {t("welcome.description")}
           </p>
+          <Link
+            href="/explore"
+            className="group/explore mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground opacity-0 shadow-lg shadow-primary/25 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.2)] transition-[background-color,transform] hover:scale-[1.03] hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            style={{ animation: "fade-slide-up 0.5s ease-out 0.3s forwards" }}
+          >
+            <Compass className="h-4 w-4" aria-hidden />
+            {t("welcome.explore")}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover/explore:translate-x-0.5" aria-hidden />
+          </Link>
         </div>
         <AudioWaveform className="mt-4 opacity-60" />
       </div>
