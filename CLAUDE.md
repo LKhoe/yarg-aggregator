@@ -127,3 +127,6 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
   and fails on drift; it never generates migrations itself.
 - **Env**: variable list in `.env.example` (`REDIS_KEY_PREFIX=yarg:`); local setup in README
   "Local development".
+- **`localinfra.json`** lists the app's integrations (sign-in, Alexa skill, outside APIs) for local-infra's
+  Container Health page; the Dockerfile copies it next to `package.json`. Update it when the app gains or
+  drops one. Format and rules: `../local-infra/localinfra-health/src/manifest.mjs`.
