@@ -59,6 +59,8 @@ RUN chown nextjs:nodejs .next
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# The app's integrations for local-infra's Container Health page, next to package.json where it reads them
+COPY --chown=nextjs:nodejs localinfra.json ./
 
 # Copy database migration files
 COPY --from=builder --chown=nextjs:nodejs /app/lib/db/migrations ./lib/db/migrations

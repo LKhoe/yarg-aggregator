@@ -1,0 +1,112 @@
+{
+  "integrations": [
+    {
+      "name": "Google sign-in + YouTube Music",
+      "icon": "google",
+      "color": "google",
+      "tags": [
+        "Sign-in",
+        "Import"
+      ],
+      "logos": [
+        "youtubemusic"
+      ],
+      "what": "The youtube.readonly scope lets members import their YouTube Music playlists. Turn on YouTube Data API v3 in the same Cloud project.",
+      "env": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET"
+      ],
+      "callback": "/api/auth/callback/google",
+      "guide": "google"
+    },
+    {
+      "name": "Spotify",
+      "icon": "spotify",
+      "color": "spotify",
+      "tags": [
+        "Sign-in",
+        "Import"
+      ],
+      "what": "Sign-in, then import of the member's playlists and saved tracks; public playlist URLs and song links use the same app credentials.",
+      "env": [
+        "SPOTIFY_CLIENT_ID",
+        "SPOTIFY_CLIENT_SECRET"
+      ],
+      "callback": "/api/auth/callback/spotify",
+      "link": {
+        "url": "https://developer.spotify.com/dashboard",
+        "label": "Spotify dashboard"
+      }
+    },
+    {
+      "name": "YouTube Music",
+      "icon": "youtubemusic",
+      "color": "youtube",
+      "tags": [
+        "Import"
+      ],
+      "what": "Public YouTube Music and YouTube playlist URLs, matched against the chart library, and YouTube song links.",
+      "env": [
+        "YOUTUBE_API_KEY"
+      ],
+      "link": {
+        "url": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+        "label": "YouTube Data API"
+      }
+    },
+    {
+      "name": "Apple",
+      "icon": "apple",
+      "color": "apple",
+      "tags": [
+        "Sign-in",
+        "Import"
+      ],
+      "what": "Optional Sign in with Apple (Service ID + Auth key) and Apple Music library import (a separate MusicKit key).",
+      "env": [
+        "APPLE_CLIENT_ID",
+        "APPLE_TEAM_ID",
+        "APPLE_KEY_ID",
+        "APPLE_PRIVATE_KEY",
+        "APPLE_MUSIC_KEY_ID",
+        "APPLE_MUSIC_PRIVATE_KEY"
+      ],
+      "callback": "/api/auth/callback/apple",
+      "link": {
+        "url": "https://developer.apple.com/account/resources/identifiers/list/serviceId",
+        "label": "Apple Developer"
+      }
+    },
+    {
+      "name": "Last.fm",
+      "icon": "lastfm",
+      "color": "lastfm",
+      "tags": [
+        "Sign-in",
+        "Import"
+      ],
+      "what": "Sign-in and import; only offered when both keys are set.",
+      "env": [
+        "LASTFM_API_KEY",
+        "LASTFM_API_SECRET"
+      ],
+      "link": {
+        "url": "https://www.last.fm/api/account/create",
+        "label": "Last.fm API account"
+      }
+    },
+    {
+      "name": "Enchor.us + Rhythmverse",
+      "icon": "feed",
+      "color": "tunnel",
+      "tags": [
+        "Data"
+      ],
+      "logos": [
+        "deezer",
+        "soundcloud"
+      ],
+      "what": "The chart listings, fetched from Admin → Providers with their rate limits respected. Song links also use Deezer (no key) and SoundCloud (SOUNDCLOUD_CLIENT_ID)."
+    }
+  ]
+}
