@@ -481,7 +481,7 @@
       "deleted": "Instalação excluída com sucesso.",
       "deleteError": "Falha ao excluir instalação.",
       "deleteConfirm": "Excluir esta instalação?",
-      "deleteWarning": "Isso excluirá permanentemente \"{name}\" e desvinculará todas as músicas associadas. Esta ação não pode ser desfeita.",
+      "deleteWarning": "Isso excluirá permanentemente \"{name}\" e desvinculará todas as músicas associadas. As músicas que só existem por causa desta instalação (sem link de download, sem capa, sem outra instalação) também serão excluídas. Esta ação não pode ser desfeita.",
       "deleteInstallation": "Excluir Instalação",
       "notFound": "Instalação não encontrada.",
       "editName": "Nome da Instalação",

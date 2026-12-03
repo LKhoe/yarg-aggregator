@@ -481,7 +481,7 @@
       "deleted": "Installation erfolgreich gelöscht.",
       "deleteError": "Fehler beim Löschen der Installation.",
       "deleteConfirm": "Diese Installation löschen?",
-      "deleteWarning": "Dies wird \"{name}\" dauerhaft löschen und alle zugehörigen Lieder unlinken. Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deleteWarning": "Dies wird \"{name}\" dauerhaft löschen und alle zugehörigen Lieder unlinken. Lieder, die nur durch diese Installation existieren (kein Download-Link, kein Cover, in keiner anderen Installation), werden ebenfalls gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "deleteInstallation": "Installation löschen",
       "notFound": "Installation nicht gefunden.",
       "editName": "Installationsname",

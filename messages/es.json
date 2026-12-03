@@ -481,7 +481,7 @@
       "deleted": "Instalación eliminada exitosamente.",
       "deleteError": "Error al eliminar instalación.",
       "deleteConfirm": "¿Eliminar esta instalación?",
-      "deleteWarning": "Esto eliminará permanentemente \"{name}\" y desvinculará todas las canciones asociadas. Esta acción no se puede deshacer.",
+      "deleteWarning": "Esto eliminará permanentemente \"{name}\" y desvinculará todas las canciones asociadas. Las canciones que existen solo por esta instalación (sin enlace de descarga, sin portada, sin otra instalación) también se eliminarán. Esta acción no se puede deshacer.",
       "deleteInstallation": "Eliminar Instalación",
       "notFound": "Instalación no encontrada.",
       "editName": "Nombre de Instalación",

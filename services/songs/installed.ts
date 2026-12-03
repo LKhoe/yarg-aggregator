@@ -1,7 +1,8 @@
 import type { ProviderMusic } from "@/types";
 import { db } from "@/lib/db";
-import { installation, installationSong } from "@/lib/db/schema";
+import { installation, installationSong, song } from "@/lib/db/schema";
 import { eq, and, inArray } from "drizzle-orm";
+import { installationOnlySongs } from "./installation-only";
 import { randomUUID } from "crypto";
 import { instrumentDifficulties } from "@/services/cache-reader/deserializer";
 import type {
@@ -84,6 +85,39 @@ export async function getOrCreateInstallation(
  */
 export async function getAllInstallations() {
   return db.select().from(installation).orderBy(installation.name);
+}
+
+/**
+ * Deletes an installation together with the songs only it brought in.
+ *
+ * Songs have no source column: a provider fetch adds a `download_url` (and
+ * usually a cover) when it finds the same song, so a song linked to this
+ * installation with no download URL, no album image and no link to any other
+ * installation exists only because of this installation. Those are deleted
+ * (their list items and links cascade); every other song is only unlinked.
+ * Artists/albums/genres left without songs are removed by `dedupe-names` on
+ * the next container start.
+ *
+ * Returns null when the installation does not exist.
+ */
+export async function deleteInstallation(
+  id: string,
+): Promise<{ deletedSongs: number } | null> {
+  return db.transaction(async (tx) => {
+    const orphanSongs = await installationOnlySongs(tx, id);
+
+    const deleted = await tx
+      .delete(installation)
+      .where(eq(installation.id, id))
+      .returning({ id: installation.id });
+    if (deleted.length === 0) return null;
+
+    const songIds = [...new Set(orphanSongs.map((s) => s.id))];
+    for (let i = 0; i < songIds.length; i += 1000) {
+      await tx.delete(song).where(inArray(song.id, songIds.slice(i, i + 1000)));
+    }
+    return { deletedSongs: songIds.length };
+  });
 }
 
 // =============================================================================
