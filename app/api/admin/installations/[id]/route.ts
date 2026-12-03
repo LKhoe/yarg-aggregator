@@ -4,6 +4,8 @@ import { idParams } from "@/lib/api/schemas";
 import { db } from "@/lib/db";
 import { installation, installationSong, song, artist } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { deleteInstallation } from "@/services/songs/installed";
+import { ExploreService } from "@/lib/services/explore";
 
 export const GET = route(
   {
@@ -60,8 +62,9 @@ export const DELETE = route(
     failure: "Failed to delete installation",
   },
   async ({ params: { id } }) => {
-    const result = await db.delete(installation).where(eq(installation.id, id)).returning();
-    if (result.length === 0) throw new ApiError(404, "Installation not found");
-    return { success: true };
+    const result = await deleteInstallation(id);
+    if (!result) throw new ApiError(404, "Installation not found");
+    if (result.deletedSongs > 0) await ExploreService.invalidate();
+    return { success: true, deletedSongs: result.deletedSongs };
   },
 );

@@ -481,7 +481,7 @@
       "deleted": "Installation deleted successfully.",
       "deleteError": "Failed to delete installation.",
       "deleteConfirm": "Delete this installation?",
-      "deleteWarning": "This will permanently delete \"{name}\" and unlink all associated songs. This action cannot be undone.",
+      "deleteWarning": "This will permanently delete \"{name}\" and unlink all associated songs. Songs that exist only because of this installation (no download link, no cover, not in another installation) are deleted too. This action cannot be undone.",
       "deleteInstallation": "Delete Installation",
       "notFound": "Installation not found.",
       "editName": "Installation Name",

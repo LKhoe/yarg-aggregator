@@ -481,7 +481,7 @@
       "deleted": "Installation supprimée avec succès.",
       "deleteError": "Échec de la suppression de l'installation.",
       "deleteConfirm": "Supprimer cette installation ?",
-      "deleteWarning": "Cela supprimera définitivement \"{name}\" et déliera toutes les chansons associées. Cette action est irréversible.",
+      "deleteWarning": "Cela supprimera définitivement \"{name}\" et déliera toutes les chansons associées. Les chansons qui n'existent que grâce à cette installation (sans lien de téléchargement, sans pochette, sans autre installation) seront aussi supprimées. Cette action est irréversible.",
       "deleteInstallation": "Supprimer l'Installation",
       "notFound": "Installation non trouvée.",
       "editName": "Nom de l'Installation",
