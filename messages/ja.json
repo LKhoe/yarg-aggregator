@@ -511,7 +511,13 @@
       "listEmpty": "このリストには曲がありません。",
       "importSuccess": "{added}曲をインポートしました（{skipped}曲は既存）。",
       "importError": "曲のインポートに失敗しました。",
-      "dangerZone": "危険な操作"
+      "dangerZone": "危険な操作",
+      "default": "デフォルト",
+      "setDefault": "デフォルトに設定",
+      "unsetDefault": "デフォルトを解除",
+      "defaultSet": "「{name}」がデフォルトのインストールになりました。",
+      "defaultCleared": "「{name}」はデフォルトのインストールではなくなりました。",
+      "defaultError": "デフォルトのインストールを更新できませんでした。"
     },
     "monitoring": {
       "title": "モニタリング",

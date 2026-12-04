@@ -511,7 +511,13 @@
       "listEmpty": "Cette liste n'a pas de chansons.",
       "importSuccess": "{added} chansons importées ({skipped} existaient déjà).",
       "importError": "Échec de l'importation des chansons.",
-      "dangerZone": "Zone Dangereuse"
+      "dangerZone": "Zone Dangereuse",
+      "default": "Par défaut",
+      "setDefault": "Définir par défaut",
+      "unsetDefault": "Retirer par défaut",
+      "defaultSet": "« {name} » est maintenant l'installation par défaut.",
+      "defaultCleared": "« {name} » n'est plus l'installation par défaut.",
+      "defaultError": "Échec de la mise à jour de l'installation par défaut."
     },
     "monitoring": {
       "title": "Surveillance",

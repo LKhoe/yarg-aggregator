@@ -511,7 +511,13 @@
       "listEmpty": "This list has no songs.",
       "importSuccess": "Imported {added} songs ({skipped} already existed).",
       "importError": "Failed to import songs.",
-      "dangerZone": "Danger Zone"
+      "dangerZone": "Danger Zone",
+      "default": "Default",
+      "setDefault": "Set as default",
+      "unsetDefault": "Remove default",
+      "defaultSet": "\"{name}\" is now the default installation.",
+      "defaultCleared": "\"{name}\" is no longer the default installation.",
+      "defaultError": "Failed to update the default installation."
     },
     "monitoring": {
       "title": "Monitoring",

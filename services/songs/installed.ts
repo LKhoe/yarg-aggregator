@@ -1,7 +1,7 @@
 import type { ProviderMusic } from "@/types";
 import { db } from "@/lib/db";
 import { installation, installationSong, song } from "@/lib/db/schema";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and, ne, inArray } from "drizzle-orm";
 import { installationOnlySongs } from "./installation-only";
 import { randomUUID } from "crypto";
 import { instrumentDifficulties } from "@/services/cache-reader/deserializer";
@@ -85,6 +85,31 @@ export async function getOrCreateInstallation(
  */
 export async function getAllInstallations() {
   return db.select().from(installation).orderBy(installation.name);
+}
+
+/**
+ * Renames an installation and/or makes it the default (or not). Making one the
+ * default clears the flag on every other row in the same transaction, so the
+ * partial unique index never sees two defaults. Returns null when it does not exist.
+ */
+export async function setInstallationFields(
+  id: string,
+  fields: { name?: string; isDefault?: boolean },
+) {
+  return db.transaction(async (tx) => {
+    if (fields.isDefault) {
+      await tx
+        .update(installation)
+        .set({ isDefault: false })
+        .where(and(eq(installation.isDefault, true), ne(installation.id, id)));
+    }
+    const [row] = await tx
+      .update(installation)
+      .set({ ...fields, updatedAt: new Date() })
+      .where(eq(installation.id, id))
+      .returning();
+    return row ?? null;
+  });
 }
 
 /**

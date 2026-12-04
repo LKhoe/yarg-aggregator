@@ -76,6 +76,7 @@ interface IntersectionSong {
 interface Installation {
   id: string;
   name: string;
+  isDefault: boolean;
 }
 
 interface PlaylistIntersectionDialogProps {
@@ -150,9 +151,16 @@ export function PlaylistIntersectionDialog({
     setInstallationsLoading(true);
     fetch("/api/installations")
       .then((r) => r.json())
-      .then((data) => setInstallations(data.installations ?? []))
+      .then((data) => {
+        const list: Installation[] = data.installations ?? [];
+        setInstallations(list);
+        // Preselect the default installation: refetch the results with its installed flags
+        const def = list.find((i) => i.isDefault);
+        if (def) handleInstallationChange(def.id);
+      })
       .catch(() => {})
       .finally(() => setInstallationsLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when step 4 is reached
   }, [step]);
 
   // Search public lists with debounce
@@ -231,7 +239,7 @@ export function PlaylistIntersectionDialog({
     }
   };
 
-  const handleInstallationChange = async (installationId: string) => {
+  async function handleInstallationChange(installationId: string) {
     setSelectedInstallationId(installationId);
     if (!installationId) {
       // Clear installed status
@@ -261,7 +269,8 @@ export function PlaylistIntersectionDialog({
     } finally {
       setIsRefetchingWithInstallation(false);
     }
-  };
+  }
+
 
   const handleSavePlaylist = async () => {
     if (!saveListName.trim()) return;

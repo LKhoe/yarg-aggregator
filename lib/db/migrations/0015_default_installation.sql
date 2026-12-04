@@ -1,0 +1,2 @@
+ALTER TABLE "installation" ADD COLUMN "is_default" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "installation_single_default_uidx" ON "installation" USING btree ("is_default") WHERE "installation"."is_default";

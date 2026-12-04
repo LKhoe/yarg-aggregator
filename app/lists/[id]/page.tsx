@@ -97,6 +97,7 @@ interface SongList {
 interface Installation {
   id: string;
   name: string;
+  isDefault: boolean;
 }
 
 function toProviderMusic(
@@ -166,15 +167,21 @@ function ListDetailContent({ params }: { params: Promise<{ id: string }> }) {
     fetchList();
   }, [fetchList]);
 
-  // Fetch installations on mount
+  // Fetch installations on mount, then preselect the default one
   useEffect(() => {
     fetch("/api/installations")
       .then((r) => r.json())
-      .then((data) => setInstallations(data.installations ?? []))
+      .then((data) => {
+        const list: Installation[] = data.installations ?? [];
+        setInstallations(list);
+        const def = list.find((i) => i.isDefault);
+        if (def) handleInstallationChange(def.id);
+      })
       .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount
   }, []);
 
-  const handleInstallationChange = async (value: string) => {
+  async function handleInstallationChange(value: string) {
     const instId = value === "none" ? "" : value;
     setSelectedInstallationId(instId);
 
@@ -197,7 +204,7 @@ function ListDetailContent({ params }: { params: Promise<{ id: string }> }) {
     } finally {
       setCheckingInstalled(false);
     }
-  };
+  }
 
   const handleSave = async () => {
     if (!list) return;

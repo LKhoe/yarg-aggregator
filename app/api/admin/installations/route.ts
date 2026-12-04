@@ -11,6 +11,7 @@ export const GET = route(
         id: installation.id,
         name: installation.name,
         path: installation.path,
+        isDefault: installation.isDefault,
         createdAt: installation.createdAt,
         updatedAt: installation.updatedAt,
         songCount: count(installationSong.id),

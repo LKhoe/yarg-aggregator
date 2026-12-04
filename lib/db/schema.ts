@@ -392,10 +392,18 @@ export const installation = pgTable(
       .$default(() => randomUUID()),
     name: text("name").notNull(),
     path: text("path"),
+    // The installation preselected in installation pickers (song table, lists,
+    // intersection). At most one row is the default (partial unique index).
+    isDefault: boolean("is_default").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (table) => [index("installation_name_idx").on(table.name)],
+  (table) => [
+    index("installation_name_idx").on(table.name),
+    uniqueIndex("installation_single_default_uidx")
+      .on(table.isDefault)
+      .where(sql`${table.isDefault}`),
+  ],
 );
 
 // Installation-Song join table - tracks which songs are installed in each installation
