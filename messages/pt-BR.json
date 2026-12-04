@@ -511,7 +511,13 @@
       "listEmpty": "Esta lista não tem músicas.",
       "importSuccess": "Importadas {added} músicas ({skipped} já existiam).",
       "importError": "Falha ao importar músicas.",
-      "dangerZone": "Zona de Perigo"
+      "dangerZone": "Zona de Perigo",
+      "default": "Padrão",
+      "setDefault": "Definir como padrão",
+      "unsetDefault": "Remover padrão",
+      "defaultSet": "\"{name}\" agora é a instalação padrão.",
+      "defaultCleared": "\"{name}\" não é mais a instalação padrão.",
+      "defaultError": "Falha ao atualizar a instalação padrão."
     },
     "monitoring": {
       "title": "Monitoramento",

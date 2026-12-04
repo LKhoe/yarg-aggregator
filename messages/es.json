@@ -511,7 +511,13 @@
       "listEmpty": "Esta lista no tiene canciones.",
       "importSuccess": "Importadas {added} canciones ({skipped} ya existían).",
       "importError": "Error al importar canciones.",
-      "dangerZone": "Zona de Peligro"
+      "dangerZone": "Zona de Peligro",
+      "default": "Predeterminada",
+      "setDefault": "Establecer como predeterminada",
+      "unsetDefault": "Quitar predeterminada",
+      "defaultSet": "\"{name}\" ahora es la instalación predeterminada.",
+      "defaultCleared": "\"{name}\" ya no es la instalación predeterminada.",
+      "defaultError": "No se pudo actualizar la instalación predeterminada."
     },
     "monitoring": {
       "title": "Monitoreo",

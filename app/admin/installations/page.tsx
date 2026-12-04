@@ -27,13 +27,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ArrowLeft, Trash2, HardDrive, Music, Plus } from "lucide-react";
+import { ArrowLeft, Trash2, HardDrive, Music, Plus, Star } from "lucide-react";
 import Link from "next/link";
 
 interface InstallationData {
   id: string;
   name: string;
   path: string | null;
+  isDefault: boolean;
   createdAt: string;
   songCount: number;
 }
@@ -43,6 +44,7 @@ function InstallationsContent() {
   const [installations, setInstallations] = useState<InstallationData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [defaultingId, setDefaultingId] = useState<string | null>(null);
 
   const fetchInstallations = useCallback(async () => {
     setIsLoading(true);
@@ -83,6 +85,38 @@ function InstallationsContent() {
       toast.error(t("admin.installations.deleteError"));
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleToggleDefault = async (inst: InstallationData) => {
+    const isDefault = !inst.isDefault;
+    setDefaultingId(inst.id);
+    try {
+      const response = await fetch(`/api/admin/installations/${inst.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isDefault }),
+      });
+      if (response.ok) {
+        // Only one installation is the default: setting one clears the others.
+        setInstallations((prev) =>
+          prev.map((i) => ({
+            ...i,
+            isDefault: i.id === inst.id ? isDefault : isDefault ? false : i.isDefault,
+          })),
+        );
+        toast.success(
+          t(isDefault ? "admin.installations.defaultSet" : "admin.installations.defaultCleared", {
+            name: inst.name,
+          }),
+        );
+      } else {
+        toast.error(t("admin.installations.defaultError"));
+      }
+    } catch {
+      toast.error(t("admin.installations.defaultError"));
+    } finally {
+      setDefaultingId(null);
     }
   };
 
@@ -164,7 +198,14 @@ function InstallationsContent() {
                           <HardDrive className="h-4 w-4 text-primary" />
                         </div>
                         <div>
-                          <p className="font-medium">{inst.name}</p>
+                          <p className="font-medium flex items-center gap-2">
+                            {inst.name}
+                            {inst.isDefault && (
+                              <Badge variant="outline">
+                                {t("admin.installations.default")}
+                              </Badge>
+                            )}
+                          </p>
                           {inst.path && (
                             <p className="text-sm text-muted-foreground truncate max-w-xs">
                               {inst.path}
@@ -184,6 +225,27 @@ function InstallationsContent() {
                     </TableCell>
                     <TableCell>{formatDate(inst.createdAt)}</TableCell>
                     <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={defaultingId === inst.id}
+                        onClick={() => handleToggleDefault(inst)}
+                        aria-pressed={inst.isDefault}
+                        aria-label={t(
+                          inst.isDefault
+                            ? "admin.installations.unsetDefault"
+                            : "admin.installations.setDefault",
+                        )}
+                        title={t(
+                          inst.isDefault
+                            ? "admin.installations.unsetDefault"
+                            : "admin.installations.setDefault",
+                        )}
+                      >
+                        <Star
+                          className={`h-4 w-4 ${inst.isDefault ? "fill-primary text-primary" : "text-muted-foreground"}`}
+                        />
+                      </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button

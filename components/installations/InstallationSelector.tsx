@@ -6,6 +6,7 @@ import React, {
   createContext,
   useContext,
   useCallback,
+  useRef,
 } from "react";
 import {
   Select,
@@ -25,6 +26,7 @@ interface Installation {
   id: string;
   name: string;
   path: string | null;
+  isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -62,6 +64,7 @@ export function InstallationProvider({ children }: InstallationProviderProps) {
     string | null
   >(null);
   const [loading, setLoading] = useState(false);
+  const preselected = useRef(false);
 
   const refreshInstallations = useCallback(async () => {
     setLoading(true);
@@ -69,7 +72,15 @@ export function InstallationProvider({ children }: InstallationProviderProps) {
       const response = await fetch("/api/installations");
       if (response.ok) {
         const data = await response.json();
-        setInstallations(data.installations || []);
+        const list: Installation[] = data.installations || [];
+        setInstallations(list);
+        // Preselect the default installation once; later picks (including
+        // "no installation") are the user's and are kept.
+        if (!preselected.current) {
+          preselected.current = true;
+          const def = list.find((i) => i.isDefault);
+          if (def) setSelectedInstallationId(def.id);
+        }
       }
     } catch (error) {
       console.error("Failed to fetch installations:", error);

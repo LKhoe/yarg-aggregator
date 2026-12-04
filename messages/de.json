@@ -511,7 +511,13 @@
       "listEmpty": "Diese Liste hat keine Lieder.",
       "importSuccess": "{added} Lieder importiert ({skipped} existierten bereits).",
       "importError": "Fehler beim Importieren der Lieder.",
-      "dangerZone": "Gefahrenzone"
+      "dangerZone": "Gefahrenzone",
+      "default": "Standard",
+      "setDefault": "Als Standard festlegen",
+      "unsetDefault": "Standard entfernen",
+      "defaultSet": "„{name}“ ist jetzt die Standardinstallation.",
+      "defaultCleared": "„{name}“ ist nicht mehr die Standardinstallation.",
+      "defaultError": "Standardinstallation konnte nicht aktualisiert werden."
     },
     "monitoring": {
       "title": "Überwachung",
