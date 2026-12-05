@@ -141,6 +141,11 @@
       "copyPaths": "Copy {count} paths to delete",
       "copiedPaths": "Copied {count} paths to clipboard"
     },
+    "sameTitle": {
+      "title": "Same Title, Different Artists ({count})",
+      "description": "Songs that share a title but have different artists. They may be covers or different songs, or the artist may be tagged wrong. Review them; nothing is marked for deletion.",
+      "artistCount": "{count} artists"
+    },
     "lowInstruments": {
       "title": "Low Instrument Songs ({count})",
       "description": "These songs have fewer than 4 instruments and may not provide a full band experience.",

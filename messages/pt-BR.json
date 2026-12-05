@@ -141,6 +141,11 @@
       "copyPaths": "Copiar {count} caminhos para excluir",
       "copiedPaths": "{count} caminhos copiados para a área de transferência"
     },
+    "sameTitle": {
+      "title": "Mesmo título, artistas diferentes ({count})",
+      "description": "Músicas com o mesmo título, mas de artistas diferentes. Podem ser covers, músicas distintas ou um artista com a tag errada. Revise-as; nada é marcado para exclusão.",
+      "artistCount": "{count} artistas"
+    },
     "lowInstruments": {
       "title": "Músicas com Poucos Instrumentos ({count})",
       "description": "Essas músicas têm menos de 4 instrumentos e podem não proporcionar uma experiência completa de banda.",

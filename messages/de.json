@@ -141,6 +141,11 @@
       "copyPaths": "{count} Pfade zum Löschen kopieren",
       "copiedPaths": "{count} Pfade in die Zwischenablage kopiert"
     },
+    "sameTitle": {
+      "title": "Gleicher Titel, verschiedene Künstler ({count})",
+      "description": "Songs mit gleichem Titel, aber verschiedenen Künstlern. Das können Coverversionen, verschiedene Songs oder falsch getaggte Künstler sein. Prüfe sie; nichts wird zum Löschen markiert.",
+      "artistCount": "{count} Künstler"
+    },
     "lowInstruments": {
       "title": "Lieder mit wenigen Instrumenten ({count})",
       "description": "Diese Lieder haben weniger als 4 Instrumente und bieten möglicherweise kein vollständiges Band-Erlebnis.",

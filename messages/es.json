@@ -141,6 +141,11 @@
       "copyPaths": "Copiar {count} rutas para eliminar",
       "copiedPaths": "{count} rutas copiadas al portapapeles"
     },
+    "sameTitle": {
+      "title": "Mismo título, artistas diferentes ({count})",
+      "description": "Canciones con el mismo título pero de artistas diferentes. Pueden ser versiones, canciones distintas o un artista mal etiquetado. Revísalas; no se marca nada para eliminar.",
+      "artistCount": "{count} artistas"
+    },
     "lowInstruments": {
       "title": "Canciones con Pocos Instrumentos ({count})",
       "description": "Estas canciones tienen menos de 4 instrumentos y pueden no ofrecer una experiencia de banda completa.",

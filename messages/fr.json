@@ -141,6 +141,11 @@
       "copyPaths": "Copier {count} chemins à supprimer",
       "copiedPaths": "{count} chemins copiés dans le presse-papiers"
     },
+    "sameTitle": {
+      "title": "Même titre, artistes différents ({count})",
+      "description": "Morceaux portant le même titre mais d'artistes différents. Il peut s'agir de reprises, de morceaux distincts ou d'un artiste mal renseigné. Vérifiez-les ; rien n'est marqué pour suppression.",
+      "artistCount": "{count} artistes"
+    },
     "lowInstruments": {
       "title": "Chansons avec Peu d'Instruments ({count})",
       "description": "Ces chansons ont moins de 4 instruments et peuvent ne pas offrir une expérience de groupe complète.",

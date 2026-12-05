@@ -36,6 +36,7 @@ import {
   Plus,
   Trash2,
   Trophy,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -43,6 +44,7 @@ import {
   readYargCache,
   type InstalledSongRecord,
 } from "@/services/cache-reader/deserializer";
+import { findSameTitleGroups } from "@/services/cache-reader/same-title";
 import { serializeInstalledSong } from "@/services/songs/serialization";
 import { songKey } from "@/services/songs/normalize";
 import { useTranslations } from "@/hooks/use-translations";
@@ -190,6 +192,8 @@ export default function CacheDeserializer() {
         .map((e) => e.directory),
     );
   }, [duplicates]);
+
+  const sameTitleGroups = useMemo(() => findSameTitleGroups(songs), [songs]);
 
   const lowInstrumentSongs = useMemo(() => {
     return songs
@@ -638,6 +642,89 @@ export default function CacheDeserializer() {
                       folderName="YARG Duplicates"
                     />
                   )}
+                </div>
+              </CollapsibleContent>
+            </div>
+          </Collapsible>
+        )}
+
+        {/* Same Title, Different Artists Section */}
+        {sameTitleGroups.length > 0 && (
+          <Collapsible defaultOpen>
+            <div className="border rounded-lg bg-sky-500/5 border-sky-500/20">
+              <CollapsibleTrigger className="w-full flex items-center gap-2 p-4 text-left group cursor-pointer">
+                <ChevronRight className="h-5 w-5 transition-transform duration-200 group-data-[state=open]:rotate-90 text-sky-600 dark:text-sky-400 shrink-0" />
+                <Users className="h-5 w-5 text-sky-600 dark:text-sky-400 shrink-0" />
+                <span className="text-lg font-semibold text-sky-600 dark:text-sky-400 flex-1">
+                  {t("cacheDeserializer.sameTitle.title", {
+                    count: sameTitleGroups.length,
+                  })}
+                </span>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="space-y-3 px-4 pb-4">
+                  <p className="text-sm text-muted-foreground">
+                    {t("cacheDeserializer.sameTitle.description")}
+                  </p>
+
+                  <div className="space-y-1">
+                    {sameTitleGroups.map((group) => (
+                      <Collapsible key={group.title}>
+                        <CollapsibleTrigger className="w-full flex items-center gap-2 font-medium text-sm bg-muted/50 p-2 rounded cursor-pointer hover:bg-muted/70 group text-left transition-colors">
+                          <ChevronRight className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-90 text-muted-foreground shrink-0" />
+                          <span className="truncate flex-1">
+                            {group.title}
+                            <span className="text-muted-foreground font-normal">
+                              {" "}
+                              ({group.artists.map((a) => a.artist).join(" / ")})
+                            </span>
+                          </span>
+                          <span className="text-xs text-muted-foreground shrink-0">
+                            {t("cacheDeserializer.sameTitle.artistCount", {
+                              count: group.artists.length,
+                            })}
+                          </span>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <div className="space-y-1 pl-6 pt-1 pb-2">
+                            {group.artists.flatMap((artist) =>
+                              artist.songs.map(({ song, index }) => (
+                                <div
+                                  key={index}
+                                  className="text-xs p-2 rounded bg-sky-500/5 border border-sky-500/10"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium truncate">
+                                      {song.title} - {song.artist}
+                                    </span>
+                                    <span className="text-muted-foreground shrink-0">
+                                      {[song.album, song.year]
+                                        .filter(Boolean)
+                                        .join(", ")}
+                                    </span>
+                                    <span className="text-muted-foreground shrink-0 ml-auto">
+                                      {t(
+                                        "cacheDeserializer.duplicates.instrumentCount",
+                                        { count: countInstruments(song) },
+                                      )}
+                                    </span>
+                                  </div>
+                                  {song.location && (
+                                    <p
+                                      className="text-muted-foreground truncate mt-0.5"
+                                      title={song.location}
+                                    >
+                                      {song.location}
+                                    </p>
+                                  )}
+                                </div>
+                              )),
+                            )}
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
+                    ))}
+                  </div>
                 </div>
               </CollapsibleContent>
             </div>

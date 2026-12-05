@@ -141,6 +141,11 @@
       "copyPaths": "复制 {count} 个待删除路径",
       "copiedPaths": "已复制 {count} 个路径到剪贴板"
     },
+    "sameTitle": {
+      "title": "相同标题、不同艺人 ({count})",
+      "description": "标题相同但艺人不同的歌曲。可能是翻唱、不同的歌曲，或艺人标签有误。请自行核对；不会标记删除。",
+      "artistCount": "{count} 位艺人"
+    },
     "lowInstruments": {
       "title": "乐器较少的歌曲（{count}）",
       "description": "这些歌曲的乐器少于4种，可能无法提供完整的乐队体验。",
