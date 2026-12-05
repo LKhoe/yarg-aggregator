@@ -16,7 +16,9 @@
   },
   "screenReader": {
     "switchLanguage": "Trocar idioma",
-    "toggleTheme": "Alternar tema"
+    "toggleTheme": "Alternar tema",
+    "disableEffects": "Desativar efeitos visuais",
+    "enableEffects": "Ativar efeitos visuais"
   },
   "app": {
     "name": "YARG Aggregator",
@@ -141,6 +143,13 @@
       "copyPaths": "Copiar {count} caminhos para excluir",
       "copiedPaths": "{count} caminhos copiados para a área de transferência"
     },
+    "sameTitle": {
+      "title": "Mesmo título, artistas diferentes ({count})",
+      "description": "Músicas com o mesmo título, mas de artistas diferentes. Podem ser covers, músicas distintas ou um artista com a tag errada. Desmarque as que devem ficar na biblioteca; os comandos movem as marcadas.",
+      "artistCount": "{count} artistas",
+      "select": "Mover",
+      "selected": "{count} selecionadas"
+    },
     "lowInstruments": {
       "title": "Músicas com Poucos Instrumentos ({count})",
       "description": "Essas músicas têm menos de 4 instrumentos e podem não proporcionar uma experiência completa de banda.",
@@ -159,12 +168,12 @@
       "copiedToClipboard": "Copiado para a área de transferência",
       "yourUsername": "seu usuário"
     },
-    "copyCommands": {
-      "title": "Comandos para copiar estas músicas",
+    "moveCommands": {
+      "title": "Comandos para mover estas músicas",
       "windows": "Windows",
       "macLinux": "macOS / Linux",
-      "hintWindows": "Abra o PowerShell e cole: as músicas são copiadas para a pasta \"{folder}\" na sua pasta de usuário. Nada é movido nem apagado.",
-      "hintMacLinux": "Abra o Terminal e cole: as músicas são copiadas para a pasta \"{folder}\" na sua pasta pessoal. Nada é movido nem apagado.",
+      "hintWindows": "Abra o PowerShell e cole: as músicas saem da pasta de músicas e vão para a pasta \"{folder}\" na sua pasta de usuário. Nada é apagado; para restaurar, mova de volta. Depois, reescaneie as músicas no YARG.",
+      "hintMacLinux": "Abra o Terminal e cole: as músicas saem da pasta de músicas e vão para a pasta \"{folder}\" na sua pasta pessoal. Nada é apagado; para restaurar, mova de volta. Depois, reescaneie as músicas no YARG.",
       "copy": "Copiar comandos ({count} músicas)",
       "copied": "Comandos de {count} músicas copiados"
     }

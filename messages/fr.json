@@ -16,7 +16,9 @@
   },
   "screenReader": {
     "switchLanguage": "Changer de langue",
-    "toggleTheme": "Basculer le thème"
+    "toggleTheme": "Basculer le thème",
+    "disableEffects": "Désactiver les effets visuels",
+    "enableEffects": "Activer les effets visuels"
   },
   "app": {
     "name": "YARG Aggregator",
@@ -141,6 +143,13 @@
       "copyPaths": "Copier {count} chemins à supprimer",
       "copiedPaths": "{count} chemins copiés dans le presse-papiers"
     },
+    "sameTitle": {
+      "title": "Même titre, artistes différents ({count})",
+      "description": "Morceaux portant le même titre mais d'artistes différents. Il peut s'agir de reprises, de morceaux distincts ou d'un artiste mal renseigné. Décochez ceux à garder dans la bibliothèque ; les commandes déplacent ceux qui sont cochés.",
+      "artistCount": "{count} artistes",
+      "select": "Déplacer",
+      "selected": "{count} sélectionnés"
+    },
     "lowInstruments": {
       "title": "Chansons avec Peu d'Instruments ({count})",
       "description": "Ces chansons ont moins de 4 instruments et peuvent ne pas offrir une expérience de groupe complète.",
@@ -159,12 +168,12 @@
       "copiedToClipboard": "Copié dans le presse-papiers",
       "yourUsername": "vous"
     },
-    "copyCommands": {
-      "title": "Commandes pour copier ces morceaux",
+    "moveCommands": {
+      "title": "Commandes pour déplacer ces morceaux",
       "windows": "Windows",
       "macLinux": "macOS / Linux",
-      "hintWindows": "Ouvrez PowerShell et collez : les morceaux sont copiés dans le dossier « {folder} » de votre dossier utilisateur. Rien n'est déplacé ni supprimé.",
-      "hintMacLinux": "Ouvrez le Terminal et collez : les morceaux sont copiés dans le dossier « {folder} » de votre dossier personnel. Rien n'est déplacé ni supprimé.",
+      "hintWindows": "Ouvrez PowerShell et collez : les morceaux quittent le dossier des morceaux pour le dossier « {folder} » de votre dossier utilisateur. Rien n'est supprimé ; replacez-les pour les restaurer. Relancez ensuite l'analyse des morceaux dans YARG.",
+      "hintMacLinux": "Ouvrez le Terminal et collez : les morceaux quittent le dossier des morceaux pour le dossier « {folder} » de votre dossier personnel. Rien n'est supprimé ; replacez-les pour les restaurer. Relancez ensuite l'analyse des morceaux dans YARG.",
       "copy": "Copier les commandes ({count} morceaux)",
       "copied": "Commandes de {count} morceaux copiées"
     }

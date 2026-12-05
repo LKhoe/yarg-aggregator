@@ -33,7 +33,7 @@ export interface InstalledSongRecord {
   /** Hex of the 20-byte chart hash */
   hash: string;
   kind: InstalledSongKind;
-  /** Best variant per instrument (Five fret, else Six fret; 4-lane, 5-lane, then Pro drums; ...) */
+  /** Best variant per instrument (Five fret, else Six fret; 4-lane, 5-lane, Pro, then Elite drums; ...); 0 when charted without a rating */
   instruments: InstrumentDifficulties;
   /** 2 with harmony vocals, 1 with lead vocals, null without vocals */
   vocalParts: 1 | 2 | null;
@@ -97,6 +97,18 @@ export async function readYargCache(bytes: Blob): Promise<YargCacheContents> {
 // Entry → record
 // =============================================================================
 
+/**
+ * One part as the fallback reads it. `SubTracks` is the bitmask of charted difficulties
+ * (or harmony parts) and is what tells whether the part exists: `Intensity` is only the
+ * song.ini `diff_*` rating, which can be missing (-1) on a charted part and is copied to
+ * variants that have no notes. The legacy wire shape has no `SubTracks`; there the
+ * intensity alone decides.
+ */
+export interface PartIntensity {
+  Intensity: number;
+  SubTracks?: number;
+}
+
 /** The part fields the fallback reads; AvailableParts and the legacy wire shape both fit */
 export type IntensityParts = Record<
   | "FiveFretGuitar"
@@ -110,12 +122,25 @@ export type IntensityParts = Record<
   | "ProKeys"
   | "LeadVocals"
   | "HarmonyVocals",
-  { Intensity: number }
->;
+  PartIntensity
+> & { EliteDrums?: PartIntensity };
 
-/** First variant that exists wins; intensity < 0 means "absent" */
-function best(...intensities: number[]): number | null {
-  return intensities.find((i) => i >= 0) ?? null;
+function isPresent(part: PartIntensity): boolean {
+  return part.SubTracks === undefined ? part.Intensity >= 0 : part.SubTracks > 0;
+}
+
+/**
+ * Difficulty of the first variant that exists, null when none does. A charted part
+ * without a rating gets the rating of a sibling variant (diff_drums covers 4-lane,
+ * 5-lane and pro), else 0: it still counts as present.
+ */
+function best(...variants: PartIntensity[]): number | null {
+  const present = variants.filter(isPresent);
+  if (present.length === 0) return null;
+  const rated =
+    present.find((p) => p.Intensity >= 0) ??
+    variants.find((p) => p.Intensity >= 0);
+  return rated ? rated.Intensity : 0;
 }
 
 /** The "best instrument variant" fallback, applied once for every consumer */
@@ -123,16 +148,27 @@ export function instrumentDifficulties(
   parts: IntensityParts,
 ): InstrumentDifficulties {
   return {
-    guitar: best(parts.FiveFretGuitar.Intensity, parts.SixFretGuitar.Intensity),
-    bass: best(parts.FiveFretBass.Intensity, parts.SixFretBass.Intensity),
+    guitar: best(parts.FiveFretGuitar, parts.SixFretGuitar),
+    bass: best(parts.FiveFretBass, parts.SixFretBass),
     drums: best(
-      parts.FourLaneDrums.Intensity,
-      parts.FiveLaneDrums.Intensity,
-      parts.ProDrums.Intensity,
+      parts.FourLaneDrums,
+      parts.FiveLaneDrums,
+      parts.ProDrums,
+      // not in the legacy wire shape
+      ...(parts.EliteDrums ? [parts.EliteDrums] : []),
     ),
-    keys: best(parts.Keys.Intensity, parts.ProKeys.Intensity),
-    vocals: best(parts.LeadVocals.Intensity, parts.HarmonyVocals.Intensity),
+    keys: best(parts.Keys, parts.ProKeys),
+    vocals: best(parts.LeadVocals, parts.HarmonyVocals),
   };
+}
+
+/** 2 with harmony vocals, 1 with lead vocals, null without vocals */
+export function vocalPartsOf(parts: IntensityParts): 1 | 2 | null {
+  return isPresent(parts.HarmonyVocals)
+    ? 2
+    : isPresent(parts.LeadVocals)
+      ? 1
+      : null;
 }
 
 function toRecord(entry: SongEntry): InstalledSongRecord {
@@ -164,11 +200,6 @@ function toRecord(entry: SongEntry): InstalledSongRecord {
     ),
     kind,
     instruments: instrumentDifficulties(parts),
-    vocalParts:
-      parts.HarmonyVocals.Intensity >= 0
-        ? 2
-        : parts.LeadVocals.Intensity >= 0
-          ? 1
-          : null,
+    vocalParts: vocalPartsOf(parts),
   };
 }

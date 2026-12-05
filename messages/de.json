@@ -16,7 +16,9 @@
   },
   "screenReader": {
     "switchLanguage": "Sprache wechseln",
-    "toggleTheme": "Design wechseln"
+    "toggleTheme": "Design wechseln",
+    "disableEffects": "Visuelle Effekte ausschalten",
+    "enableEffects": "Visuelle Effekte einschalten"
   },
   "app": {
     "name": "YARG Aggregator",
@@ -141,6 +143,13 @@
       "copyPaths": "{count} Pfade zum Löschen kopieren",
       "copiedPaths": "{count} Pfade in die Zwischenablage kopiert"
     },
+    "sameTitle": {
+      "title": "Gleicher Titel, verschiedene Künstler ({count})",
+      "description": "Songs mit gleichem Titel, aber verschiedenen Künstlern. Das können Coverversionen, verschiedene Songs oder falsch getaggte Künstler sein. Entferne den Haken bei denen, die in der Bibliothek bleiben sollen; die Befehle verschieben die markierten.",
+      "artistCount": "{count} Künstler",
+      "select": "Verschieben",
+      "selected": "{count} ausgewählt"
+    },
     "lowInstruments": {
       "title": "Lieder mit wenigen Instrumenten ({count})",
       "description": "Diese Lieder haben weniger als 4 Instrumente und bieten möglicherweise kein vollständiges Band-Erlebnis.",
@@ -159,12 +168,12 @@
       "copiedToClipboard": "In die Zwischenablage kopiert",
       "yourUsername": "Ihr Benutzername"
     },
-    "copyCommands": {
-      "title": "Befehle zum Kopieren dieser Songs",
+    "moveCommands": {
+      "title": "Befehle zum Verschieben dieser Songs",
       "windows": "Windows",
       "macLinux": "macOS / Linux",
-      "hintWindows": "PowerShell öffnen und einfügen: Die Songs werden in den Ordner „{folder}“ in deinem Benutzerordner kopiert. Nichts wird verschoben oder gelöscht.",
-      "hintMacLinux": "Terminal öffnen und einfügen: Die Songs werden in den Ordner „{folder}“ in deinem Home-Ordner kopiert. Nichts wird verschoben oder gelöscht.",
+      "hintWindows": "Öffne PowerShell und füge ein: Die Songs werden aus dem Song-Ordner in den Ordner „{folder}“ in deinem Benutzerordner verschoben. Nichts wird gelöscht; zum Wiederherstellen zurückschieben. Danach die Songs in YARG neu scannen.",
+      "hintMacLinux": "Öffne das Terminal und füge ein: Die Songs werden aus dem Song-Ordner in den Ordner „{folder}“ in deinem Home-Ordner verschoben. Nichts wird gelöscht; zum Wiederherstellen zurückschieben. Danach die Songs in YARG neu scannen.",
       "copy": "Befehle kopieren ({count} Songs)",
       "copied": "Befehle für {count} Songs kopiert"
     }

@@ -16,7 +16,9 @@
   },
   "screenReader": {
     "switchLanguage": "言語切り替え",
-    "toggleTheme": "テーマ切り替え"
+    "toggleTheme": "テーマ切り替え",
+    "disableEffects": "視覚効果をオフにする",
+    "enableEffects": "視覚効果をオンにする"
   },
   "app": {
     "name": "YARGアグリゲーター",
@@ -141,6 +143,13 @@
       "copyPaths": "削除する {count} パスをコピー",
       "copiedPaths": "{count} パスをクリップボードにコピーしました"
     },
+    "sameTitle": {
+      "title": "同じタイトル・異なるアーティスト ({count})",
+      "description": "タイトルが同じでアーティストが異なる曲です。カバー曲、別の曲、またはアーティストのタグの誤りの可能性があります。ライブラリに残す曲のチェックを外してください。コマンドはチェックされた曲を移動します。",
+      "artistCount": "{count} アーティスト",
+      "select": "移動",
+      "selected": "{count} 曲を選択中"
+    },
     "lowInstruments": {
       "title": "楽器が少ない曲（{count}）",
       "description": "これらの曲は楽器が4つ未満で、フルバンド体験を提供できない可能性があります。",
@@ -159,14 +168,14 @@
       "copiedToClipboard": "クリップボードにコピーしました",
       "yourUsername": "あなたのユーザー名"
     },
-    "copyCommands": {
-      "title": "これらの曲をコピーするコマンド",
+    "moveCommands": {
+      "title": "これらの曲を移動するコマンド",
       "windows": "Windows",
       "macLinux": "macOS / Linux",
-      "hintWindows": "PowerShell を開いて貼り付けてください。曲はユーザーフォルダー内の「{folder}」フォルダーにコピーされます。移動や削除は行いません。",
-      "hintMacLinux": "ターミナルを開いて貼り付けてください。曲はホームフォルダー内の「{folder}」フォルダーにコピーされます。移動や削除は行いません。",
+      "hintWindows": "PowerShell を開いて貼り付けてください：曲は曲フォルダーからユーザーフォルダー内の「{folder}」フォルダーへ移動します。削除はされません。元に戻すには移動し直してください。その後、YARG で曲を再スキャンしてください。",
+      "hintMacLinux": "ターミナルを開いて貼り付けてください：曲は曲フォルダーからホームフォルダー内の「{folder}」フォルダーへ移動します。削除はされません。元に戻すには移動し直してください。その後、YARG で曲を再スキャンしてください。",
       "copy": "コマンドをコピー（{count} 曲）",
-      "copied": "{count} 曲分のコマンドをコピーしました"
+      "copied": "{count} 曲のコマンドをコピーしました"
     }
   },
   "auth": {

@@ -66,8 +66,12 @@ interface SongSpec {
   chartFileName: string;
   title: string;
   artist: string;
-  // part index (AvailableParts field order) -> intensity; the rest stay absent
+  // part index (AvailableParts field order) -> intensity (charted on every
+  // difficulty); the rest stay absent
   parts?: Record<number, number>;
+  // part index -> intensity written without charting the part (song.ini diff_* copied
+  // to a variant that has no notes, as YARG does)
+  ratedOnly?: Record<number, number>;
   // writes a node too short to parse instead of the entry
   broken?: boolean;
 }
@@ -77,7 +81,10 @@ const PART = {
   FiveFretBass: 2,
   Keys: 5,
   SixFretGuitar: 6,
+  FourLaneDrums: 10,
   ProDrums: 11,
+  FiveLaneDrums: 12,
+  EliteDrums: 13,
   LeadVocals: 19,
   HarmonyVocals: 20,
 };
@@ -95,9 +102,14 @@ function writeSong(version: number, song: SongSpec, index: number): Writer {
 
   // SongEntry
   w.raw(new Uint8Array(20).fill(index + 1)); // hash
-  const parts = new Uint8Array(42).fill(0xff); // available parts, all absent
+  // available parts, all absent: no subtracks, intensity -1
+  const parts = new Uint8Array(42);
+  for (let p = 0; p < 21; p++) parts[p * 2 + 1] = 0xff;
+  for (const [part, intensity] of Object.entries(song.ratedOnly ?? {})) {
+    parts[Number(part) * 2 + 1] = intensity & 0xff;
+  }
   for (const [part, intensity] of Object.entries(song.parts ?? {})) {
-    parts[Number(part) * 2] = 1;
+    parts[Number(part) * 2] = 0b11111; // easy..expert
     parts[Number(part) * 2 + 1] = intensity & 0xff;
   }
   w.raw(parts);
@@ -253,6 +265,54 @@ describe("readYargCache", () => {
       vocals: null,
     });
     expect(bare[0].vocalParts).toBeNull();
+  });
+
+  it("tells charted parts by their subtracks, not by the ini rating", async () => {
+    const { songs } = await readYargCache(
+      buildCache(CACHE_VERSION_26_10_28, [
+        {
+          // charted everywhere, but the song.ini has no diff_* at all
+          ...SONGS[0],
+          parts: {
+            [PART.FiveFretGuitar]: -1,
+            [PART.FiveFretBass]: -1,
+            [PART.FourLaneDrums]: -1,
+            [PART.ProDrums]: -1,
+            [PART.LeadVocals]: -1,
+          },
+        },
+        {
+          // only 5-lane drums charted; diff_drums copied to the other variants
+          ...SONGS[1],
+          parts: { [PART.FiveLaneDrums]: 1, [PART.FiveFretGuitar]: 2 },
+          ratedOnly: {
+            [PART.FourLaneDrums]: 1,
+            [PART.ProDrums]: 1,
+            [PART.EliteDrums]: 1,
+            [PART.HarmonyVocals]: 1,
+            [PART.Keys]: 3,
+          },
+        },
+      ]),
+    );
+
+    expect(songs[0].instruments).toEqual({
+      guitar: 0,
+      bass: 0,
+      drums: 0,
+      keys: null,
+      vocals: 0,
+    });
+    expect(songs[0].vocalParts).toBe(1);
+
+    expect(songs[1].instruments).toEqual({
+      guitar: 2,
+      bass: null,
+      drums: 1,
+      keys: null, // rated but not charted
+      vocals: null,
+    });
+    expect(songs[1].vocalParts).toBeNull();
   });
 
   it("counts entries that fail to parse as skipped and keeps the rest", async () => {

@@ -4,7 +4,10 @@ import { installation, installationSong, song } from "@/lib/db/schema";
 import { eq, and, ne, inArray } from "drizzle-orm";
 import { installationOnlySongs } from "./installation-only";
 import { randomUUID } from "crypto";
-import { instrumentDifficulties } from "@/services/cache-reader/deserializer";
+import {
+  instrumentDifficulties,
+  vocalPartsOf,
+} from "@/services/cache-reader/deserializer";
 import type {
   SerializedInstalledSong,
   SerializedSongEntry,
@@ -189,12 +192,7 @@ function convertUploadedSong(entry: UploadedSong): ProviderMusic | null {
       year: Number.isNaN(year) ? null : year,
       charter: asText(meta.Charter),
       instruments: instrumentDifficulties(legacy.parts),
-      vocalParts:
-        legacy.parts.HarmonyVocals.Intensity >= 0
-          ? 2
-          : legacy.parts.LeadVocals.Intensity >= 0
-            ? 1
-            : null,
+      vocalParts: vocalPartsOf(legacy.parts),
     };
   } else {
     const song = entry as SerializedInstalledSong;

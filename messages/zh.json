@@ -16,7 +16,9 @@
   },
   "screenReader": {
     "switchLanguage": "切换语言",
-    "toggleTheme": "切换主题"
+    "toggleTheme": "切换主题",
+    "disableEffects": "关闭视觉效果",
+    "enableEffects": "开启视觉效果"
   },
   "app": {
     "name": "YARG Aggregator",
@@ -141,6 +143,13 @@
       "copyPaths": "复制 {count} 个待删除路径",
       "copiedPaths": "已复制 {count} 个路径到剪贴板"
     },
+    "sameTitle": {
+      "title": "相同标题、不同艺人 ({count})",
+      "description": "标题相同但艺人不同的歌曲。可能是翻唱、不同的歌曲，或艺人标签有误。取消勾选要保留在曲库中的歌曲；命令会移动已勾选的歌曲。",
+      "artistCount": "{count} 位艺人",
+      "select": "移动",
+      "selected": "已选 {count} 首"
+    },
     "lowInstruments": {
       "title": "乐器较少的歌曲（{count}）",
       "description": "这些歌曲的乐器少于4种，可能无法提供完整的乐队体验。",
@@ -159,13 +168,13 @@
       "copiedToClipboard": "已复制到剪贴板",
       "yourUsername": "您的用户名"
     },
-    "copyCommands": {
-      "title": "复制这些歌曲的命令",
+    "moveCommands": {
+      "title": "移动这些歌曲的命令",
       "windows": "Windows",
       "macLinux": "macOS / Linux",
-      "hintWindows": "打开 PowerShell 并粘贴：歌曲会被复制到用户文件夹中的“{folder}”文件夹。不会移动或删除任何内容。",
-      "hintMacLinux": "打开终端并粘贴：歌曲会被复制到主文件夹中的“{folder}”文件夹。不会移动或删除任何内容。",
-      "copy": "复制命令（{count} 首歌曲）",
+      "hintWindows": "打开 PowerShell 并粘贴：歌曲会从歌曲文件夹移到用户文件夹中的“{folder}”文件夹。不会删除任何内容；移回即可恢复。之后请在 YARG 中重新扫描歌曲。",
+      "hintMacLinux": "打开终端并粘贴：歌曲会从歌曲文件夹移到主文件夹中的“{folder}”文件夹。不会删除任何内容；移回即可恢复。之后请在 YARG 中重新扫描歌曲。",
+      "copy": "复制命令（{count} 首）",
       "copied": "已复制 {count} 首歌曲的命令"
     }
   },

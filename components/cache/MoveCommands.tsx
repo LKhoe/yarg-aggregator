@@ -6,31 +6,30 @@ import { Copy, Terminal } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
-  buildCopyScript,
+  buildMoveScript,
   detectShell,
-  type CopyShell,
-} from "@/services/cache-reader/copy-commands";
+  type MoveShell,
+} from "@/services/cache-reader/move-commands";
 import { useTranslations } from "@/hooks/use-translations";
 
-interface CopyCommandsProps {
+interface MoveCommandsProps {
   paths: string[];
-  /** Folder created under the user's home that receives the copies */
+  /** Folder created under the user's home that receives the songs */
   folderName: string;
 }
 
-/** Terminal script (PowerShell or sh) that copies the listed songs to one folder */
-export function CopyCommands({ paths, folderName }: CopyCommandsProps) {
+/** Terminal script (PowerShell or sh) that moves the listed songs out to one folder */
+export function MoveCommands({ paths, folderName }: MoveCommandsProps) {
   const { t } = useTranslations();
-  const [shell, setShell] = useState<CopyShell>(() => detectShell(paths));
-  const script = useMemo(
-    () => buildCopyScript(paths, shell, folderName),
+  const [shell, setShell] = useState<MoveShell>(() => detectShell(paths));
+  const { script, count } = useMemo(
+    () => buildMoveScript(paths, shell, folderName),
     [paths, shell, folderName],
   );
-  const count = script.split("\n").length - 2;
 
-  const options: { value: CopyShell; label: string; icons: string[] }[] = [
-    { value: "powershell", label: t("cacheDeserializer.copyCommands.windows"), icons: ["windows"] },
-    { value: "posix", label: t("cacheDeserializer.copyCommands.macLinux"), icons: ["macos", "linux"] },
+  const options: { value: MoveShell; label: string; icons: string[] }[] = [
+    { value: "powershell", label: t("cacheDeserializer.moveCommands.windows"), icons: ["windows"] },
+    { value: "posix", label: t("cacheDeserializer.moveCommands.macLinux"), icons: ["macos", "linux"] },
   ];
 
   return (
@@ -38,7 +37,7 @@ export function CopyCommands({ paths, folderName }: CopyCommandsProps) {
       <div className="flex flex-wrap items-center gap-2">
         <Terminal className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="flex-1 text-sm font-medium">
-          {t("cacheDeserializer.copyCommands.title")}
+          {t("cacheDeserializer.moveCommands.title")}
         </span>
         <div role="radiogroup" className="flex gap-1">
           {options.map((o) => (
@@ -70,8 +69,8 @@ export function CopyCommands({ paths, folderName }: CopyCommandsProps) {
       <p className="text-xs text-muted-foreground">
         {t(
           shell === "powershell"
-            ? "cacheDeserializer.copyCommands.hintWindows"
-            : "cacheDeserializer.copyCommands.hintMacLinux",
+            ? "cacheDeserializer.moveCommands.hintWindows"
+            : "cacheDeserializer.moveCommands.hintMacLinux",
           { folder: folderName },
         )}
       </p>
@@ -85,11 +84,11 @@ export function CopyCommands({ paths, folderName }: CopyCommandsProps) {
         className="w-full"
         onClick={() => {
           navigator.clipboard.writeText(script);
-          toast.success(t("cacheDeserializer.copyCommands.copied", { count }));
+          toast.success(t("cacheDeserializer.moveCommands.copied", { count }));
         }}
       >
         <Copy className="mr-2 h-4 w-4" />
-        {t("cacheDeserializer.copyCommands.copy", { count })}
+        {t("cacheDeserializer.moveCommands.copy", { count })}
       </Button>
     </div>
   );

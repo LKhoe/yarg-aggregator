@@ -16,7 +16,9 @@
   },
   "screenReader": {
     "switchLanguage": "Switch language",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "disableEffects": "Turn visual effects off",
+    "enableEffects": "Turn visual effects on"
   },
   "app": {
     "name": "YARG Aggregator",
@@ -141,6 +143,13 @@
       "copyPaths": "Copy {count} paths to delete",
       "copiedPaths": "Copied {count} paths to clipboard"
     },
+    "sameTitle": {
+      "title": "Same Title, Different Artists ({count})",
+      "description": "Songs that share a title but have different artists. They may be covers or different songs, or the artist may be tagged wrong. Untick the ones to keep in the library; the commands move the ticked ones.",
+      "artistCount": "{count} artists",
+      "select": "Move",
+      "selected": "{count} selected"
+    },
     "lowInstruments": {
       "title": "Low Instrument Songs ({count})",
       "description": "These songs have fewer than 4 instruments and may not provide a full band experience.",
@@ -159,12 +168,12 @@
       "copiedToClipboard": "Copied to clipboard",
       "yourUsername": "you"
     },
-    "copyCommands": {
-      "title": "Commands to copy these songs",
+    "moveCommands": {
+      "title": "Commands to move these songs",
       "windows": "Windows",
       "macLinux": "macOS / Linux",
-      "hintWindows": "Open PowerShell and paste: the songs are copied to the \"{folder}\" folder in your user folder. Nothing is moved or deleted.",
-      "hintMacLinux": "Open Terminal and paste: the songs are copied to the \"{folder}\" folder in your home folder. Nothing is moved or deleted.",
+      "hintWindows": "Open PowerShell and paste: the songs are moved out of the song folder into the \"{folder}\" folder in your user folder. Nothing is deleted; move them back to restore. Rescan songs in YARG afterwards.",
+      "hintMacLinux": "Open Terminal and paste: the songs are moved out of the song folder into the \"{folder}\" folder in your home folder. Nothing is deleted; move them back to restore. Rescan songs in YARG afterwards.",
       "copy": "Copy commands ({count} songs)",
       "copied": "Copied the commands for {count} songs"
     }
