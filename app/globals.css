@@ -841,3 +841,44 @@ h4,
         transform: none;
     }
 }
+
+/* === Visual effects off (header switch, for weak GPUs) ===
+   `.reduce-effects` on <html>: no animated backgrounds, blur, overlays or
+   decorative animations. Same collapse as reduced motion (final states stay
+   visible); spinners keep running. Canvas effects are unmounted in JS. */
+.reduce-effects *,
+.reduce-effects *::before,
+.reduce-effects *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+}
+
+/* Own rule: next to the -webkit- copy, the CSS build dropped both declarations */
+.reduce-effects * {
+    backdrop-filter: none !important;
+}
+
+.reduce-effects .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+}
+
+.reduce-effects .gradient-mesh-container,
+.reduce-effects .noise-overlay::before,
+.reduce-effects .glitch-text::before,
+.reduce-effects .glitch-text::after {
+    display: none !important;
+}
+
+/* Glass relies on the blur behind it to stay readable */
+.reduce-effects .glass {
+    background: var(--card);
+}
+
+.reduce-effects .row-pop:hover {
+    transform: none;
+}

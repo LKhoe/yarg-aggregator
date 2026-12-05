@@ -1,6 +1,7 @@
 "use client";
 
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { EffectsToggle } from "@/components/theme/effects-toggle";
 import { LanguageSwitcher } from "@/components/language/language-switcher";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { useTranslations } from "@/hooks/use-translations";
@@ -44,6 +45,7 @@ export default function Header() {
             onLanguageChange={changeLanguage}
           />
           <ThemeToggle />
+          <EffectsToggle />
           <UserMenu />
         </div>
       </div>

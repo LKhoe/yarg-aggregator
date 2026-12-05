@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCopyScript, detectShell } from "./copy-commands";
+import { buildMoveScript, detectShell } from "./move-commands";
 import { joinCachePath } from "./Song/Entries/IniSubEntry";
 
 describe("joinCachePath", () => {
@@ -37,9 +37,9 @@ describe("detectShell", () => {
   });
 });
 
-describe("buildCopyScript", () => {
+describe("buildMoveScript", () => {
   it("writes a PowerShell script with literal paths and unique names", () => {
-    const script = buildCopyScript(
+    const { script, count } = buildMoveScript(
       [
         "C:\\Songs\\Pack 2\\Artist - Song",
         "C:\\Songs\\Pack 1\\Artist - Song",
@@ -50,26 +50,43 @@ describe("buildCopyScript", () => {
       "powershell",
       "YARG Duplicates",
     );
-    expect(script.split("\n")).toEqual([
+    const lines = script.trimEnd().split("\n");
+    expect(script.endsWith("\n")).toBe(true); // the last line runs on paste
+    expect(count).toBe(3);
+    expect(lines.slice(0, 2)).toEqual([
       "$dest = Join-Path $HOME 'YARG Duplicates'",
       "New-Item -ItemType Directory -Force -Path $dest | Out-Null",
-      "Copy-Item -LiteralPath 'C:\\Songs\\O''Brien [Live]' -Destination (Join-Path $dest 'O''Brien [Live]') -Recurse",
-      "Copy-Item -LiteralPath 'C:\\Songs\\Pack 1\\Artist - Song' -Destination (Join-Path $dest 'Artist - Song') -Recurse",
-      "Copy-Item -LiteralPath 'C:\\Songs\\Pack 2\\Artist - Song' -Destination (Join-Path $dest 'Artist - Song (2)') -Recurse",
+    ]);
+    expect(lines[2]).toMatch(/^function Move-Song\(\$src, \$name\) \{/);
+    // never overwrites, and only deletes the source after a successful copy
+    expect(lines[2]).toContain("elseif (Test-Path -LiteralPath $to)");
+    expect(lines[2]).toContain(
+      "Copy-Item -LiteralPath $src -Destination $to -Recurse -ErrorAction Stop; Remove-Item",
+    );
+    expect(lines.slice(3)).toEqual([
+      "Move-Song 'C:\\Songs\\O''Brien [Live]' 'O''Brien [Live]'",
+      "Move-Song 'C:\\Songs\\Pack 1\\Artist - Song' 'Artist - Song'",
+      "Move-Song 'C:\\Songs\\Pack 2\\Artist - Song' 'Artist - Song (2)'",
     ]);
   });
 
   it("writes a POSIX script that quotes $ and single quotes safely", () => {
-    const script = buildCopyScript(
+    const { script, count } = buildMoveScript(
       ["/Songs/a/It's $HOME.sng", "/Songs/b/it's $home.sng"],
       "posix",
       "YARG Duplicates",
     );
-    expect(script.split("\n")).toEqual([
+    const lines = script.trimEnd().split("\n");
+    expect(script.endsWith("\n")).toBe(true); // the last line runs on paste
+    expect(count).toBe(2);
+    expect(lines.slice(0, 2)).toEqual([
       `dest="$HOME"/'YARG Duplicates'`,
       'mkdir -p "$dest"',
-      `cp -R '/Songs/a/It'\\''s $HOME.sng' "$dest"/'It'\\''s $HOME.sng'`,
-      `cp -R '/Songs/b/it'\\''s $home.sng' "$dest"/'it'\\''s $home (2).sng'`,
+    ]);
+    expect(lines[2]).toMatch(/^move_song\(\) \{/);
+    expect(lines.slice(3)).toEqual([
+      `move_song '/Songs/a/It'\\''s $HOME.sng' 'It'\\''s $HOME.sng'`,
+      `move_song '/Songs/b/it'\\''s $home.sng' 'it'\\''s $home (2).sng'`,
     ]);
   });
 });

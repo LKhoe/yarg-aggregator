@@ -16,7 +16,9 @@
   },
   "screenReader": {
     "switchLanguage": "Cambiar idioma",
-    "toggleTheme": "Cambiar tema"
+    "toggleTheme": "Cambiar tema",
+    "disableEffects": "Desactivar efectos visuales",
+    "enableEffects": "Activar efectos visuales"
   },
   "app": {
     "name": "YARG Aggregator",
@@ -143,8 +145,10 @@
     },
     "sameTitle": {
       "title": "Mismo título, artistas diferentes ({count})",
-      "description": "Canciones con el mismo título pero de artistas diferentes. Pueden ser versiones, canciones distintas o un artista mal etiquetado. Revísalas; no se marca nada para eliminar.",
-      "artistCount": "{count} artistas"
+      "description": "Canciones con el mismo título pero de artistas diferentes. Pueden ser versiones, canciones distintas o un artista mal etiquetado. Desmarca las que deben quedarse en la biblioteca; los comandos mueven las marcadas.",
+      "artistCount": "{count} artistas",
+      "select": "Mover",
+      "selected": "{count} seleccionadas"
     },
     "lowInstruments": {
       "title": "Canciones con Pocos Instrumentos ({count})",
@@ -164,12 +168,12 @@
       "copiedToClipboard": "Copiado al portapapeles",
       "yourUsername": "tu"
     },
-    "copyCommands": {
-      "title": "Comandos para copiar estas canciones",
+    "moveCommands": {
+      "title": "Comandos para mover estas canciones",
       "windows": "Windows",
       "macLinux": "macOS / Linux",
-      "hintWindows": "Abre PowerShell y pega: las canciones se copian a la carpeta \"{folder}\" de tu carpeta de usuario. No se mueve ni se borra nada.",
-      "hintMacLinux": "Abre Terminal y pega: las canciones se copian a la carpeta \"{folder}\" de tu carpeta personal. No se mueve ni se borra nada.",
+      "hintWindows": "Abre PowerShell y pega: las canciones salen de la carpeta de canciones y van a la carpeta \"{folder}\" de tu carpeta de usuario. No se borra nada; para restaurarlas, muévelas de vuelta. Después, vuelve a escanear las canciones en YARG.",
+      "hintMacLinux": "Abre Terminal y pega: las canciones salen de la carpeta de canciones y van a la carpeta \"{folder}\" de tu carpeta personal. No se borra nada; para restaurarlas, muévelas de vuelta. Después, vuelve a escanear las canciones en YARG.",
       "copy": "Copiar comandos ({count} canciones)",
       "copied": "Comandos de {count} canciones copiados"
     }

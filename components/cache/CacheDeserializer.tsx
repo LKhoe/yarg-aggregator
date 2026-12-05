@@ -49,7 +49,8 @@ import { serializeInstalledSong } from "@/services/songs/serialization";
 import { songKey } from "@/services/songs/normalize";
 import { useTranslations } from "@/hooks/use-translations";
 import Image from "next/image";
-import { CopyCommands } from "./CopyCommands";
+import { MoveCommands } from "./MoveCommands";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface SongDetail {
   title: string;
@@ -194,6 +195,32 @@ export default function CacheDeserializer() {
   }, [duplicates]);
 
   const sameTitleGroups = useMemo(() => findSameTitleGroups(songs), [songs]);
+  // Songs (by index) unticked to stay in the library; tied to the loaded cache,
+  // so loading another one starts with everything ticked again
+  const [sameTitleKept, setSameTitleKept] = useState<{
+    songs: InstalledSongRecord[];
+    indices: Set<number>;
+  }>({ songs: [], indices: new Set() });
+  const keptIndices =
+    sameTitleKept.songs === songs ? sameTitleKept.indices : null;
+  const toggleSameTitleKept = (index: number, keep: boolean) => {
+    const next = new Set(keptIndices ?? []);
+    if (keep) next.add(index);
+    else next.delete(index);
+    setSameTitleKept({ songs, indices: next });
+  };
+  const sameTitlePaths = useMemo(
+    () =>
+      sameTitleGroups.flatMap((g) =>
+        g.artists.flatMap((a) =>
+          a.songs
+            .filter(({ index }) => !keptIndices?.has(index))
+            .map(({ song }) => song.location)
+            .filter(Boolean),
+        ),
+      ),
+    [sameTitleGroups, keptIndices],
+  );
 
   const lowInstrumentSongs = useMemo(() => {
     return songs
@@ -637,7 +664,7 @@ export default function CacheDeserializer() {
                     </Button>
                   )}
                   {pathsToDelete.length > 0 && (
-                    <CopyCommands
+                    <MoveCommands
                       paths={pathsToDelete}
                       folderName="YARG Duplicates"
                     />
@@ -689,35 +716,54 @@ export default function CacheDeserializer() {
                           <div className="space-y-1 pl-6 pt-1 pb-2">
                             {group.artists.flatMap((artist) =>
                               artist.songs.map(({ song, index }) => (
-                                <div
+                                <label
                                   key={index}
-                                  className="text-xs p-2 rounded bg-sky-500/5 border border-sky-500/10"
+                                  className={`flex items-start gap-2 text-xs p-2 rounded border cursor-pointer ${
+                                    keptIndices?.has(index)
+                                      ? "bg-muted/30 border-transparent"
+                                      : "bg-sky-500/5 border-sky-500/10"
+                                  }`}
                                 >
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium truncate">
-                                      {song.title} - {song.artist}
-                                    </span>
-                                    <span className="text-muted-foreground shrink-0">
-                                      {[song.album, song.year]
-                                        .filter(Boolean)
-                                        .join(", ")}
-                                    </span>
-                                    <span className="text-muted-foreground shrink-0 ml-auto">
-                                      {t(
-                                        "cacheDeserializer.duplicates.instrumentCount",
-                                        { count: countInstruments(song) },
-                                      )}
-                                    </span>
+                                  <Checkbox
+                                    className="mt-0.5"
+                                    aria-label={t(
+                                      "cacheDeserializer.sameTitle.select",
+                                    )}
+                                    checked={!keptIndices?.has(index)}
+                                    onCheckedChange={(checked) =>
+                                      toggleSameTitleKept(
+                                        index,
+                                        checked !== true,
+                                      )
+                                    }
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium truncate">
+                                        {song.title} - {song.artist}
+                                      </span>
+                                      <span className="text-muted-foreground shrink-0">
+                                        {[song.album, song.year]
+                                          .filter(Boolean)
+                                          .join(", ")}
+                                      </span>
+                                      <span className="text-muted-foreground shrink-0 ml-auto">
+                                        {t(
+                                          "cacheDeserializer.duplicates.instrumentCount",
+                                          { count: countInstruments(song) },
+                                        )}
+                                      </span>
+                                    </div>
+                                    {song.location && (
+                                      <p
+                                        className="text-muted-foreground truncate mt-0.5"
+                                        title={song.location}
+                                      >
+                                        {song.location}
+                                      </p>
+                                    )}
                                   </div>
-                                  {song.location && (
-                                    <p
-                                      className="text-muted-foreground truncate mt-0.5"
-                                      title={song.location}
-                                    >
-                                      {song.location}
-                                    </p>
-                                  )}
-                                </div>
+                                </label>
                               )),
                             )}
                           </div>
@@ -725,6 +771,18 @@ export default function CacheDeserializer() {
                       </Collapsible>
                     ))}
                   </div>
+
+                  <p className="text-xs text-muted-foreground">
+                    {t("cacheDeserializer.sameTitle.selected", {
+                      count: sameTitlePaths.length,
+                    })}
+                  </p>
+                  {sameTitlePaths.length > 0 && (
+                    <MoveCommands
+                      paths={sameTitlePaths}
+                      folderName="YARG Same Title"
+                    />
+                  )}
                 </div>
               </CollapsibleContent>
             </div>
@@ -806,7 +864,7 @@ export default function CacheDeserializer() {
                     </Button>
                   )}
                   {lowInstrumentPaths.length > 0 && (
-                    <CopyCommands
+                    <MoveCommands
                       paths={lowInstrumentPaths}
                       folderName="YARG Few Instruments"
                     />

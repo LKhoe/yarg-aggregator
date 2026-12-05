@@ -10,6 +10,7 @@ import { Metrics } from "@/app/components/Metrics";
 import { getMessages, getLocale } from "next-intl/server";
 import type { Locale } from "@/lib/i18n-locales";
 import { getMetadataBase } from "@/lib/public-metadata";
+import { REDUCE_EFFECTS_INIT_SCRIPT } from "@/lib/visual-effects";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -67,6 +68,8 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
+        {/* Applies "reduce visual effects" before the first paint */}
+        <script dangerouslySetInnerHTML={{ __html: REDUCE_EFFECTS_INIT_SCRIPT }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta
           name="apple-mobile-web-app-status-bar-style"
