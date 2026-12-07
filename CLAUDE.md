@@ -50,6 +50,12 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
 - `services/names/` — canonical names and `nameKey` for artist/album/genre (`name-key.ts`), the
   automatic merge (`merge-plan.ts`, `merge-apply.ts`); `scripts/dedupe-names.ts` runs it on container start
 - `services/cache-reader/` — YARG cache file parser
+- Gameplay events (`/admin/gameplay`, staff only; shared read-only at `/g/[token]`): events with videos/photos
+  in S3 (`lib/services/storage.ts`, `lib/services/gameplay.ts`). Videos are compressed **in the browser**
+  (`lib/gameplay-client.ts`, mediabunny/WebCodecs, 720p H.264) and sent in 8 MiB parts (S3 multipart; Next's
+  proxy buffers ≤10 MB bodies, Cloudflare refuses >100 MB). Sharing = random link token + short key (scrypt
+  hash, rate-limited per IP and per link) → signed cookie bound to token+key (`lib/services/gameplay-share.ts`).
+  Files stream through `/api/gameplay/media/[id]/file` (Range support); the bucket is never public.
 - `components/providers/` — Provider control panel (live run view, page map, history)
 - `types/index.ts` — central types (incl. `FetchRunSnapshot`, `FetchGap`)
 - `messages/*.json` — translations (7 locales)

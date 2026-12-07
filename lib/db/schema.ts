@@ -8,6 +8,8 @@ import {
   index,
   uniqueIndex,
   jsonb,
+  bigint,
+  doublePrecision,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -26,6 +28,8 @@ export const fetchRunStatusEnum = pgEnum("fetch_run_status", [
   "interrupted",
 ]);
 export const fetchRunModeEnum = pgEnum("fetch_run_mode", ["incremental", "full"]);
+export const gameplayMediaKindEnum = pgEnum("gameplay_media_kind", ["video", "photo"]);
+export const gameplayMediaStatusEnum = pgEnum("gameplay_media_status", ["uploading", "ready"]);
 export const chatMessageRoleEnum = pgEnum("chat_message_role", [
   "user",
   "assistant",
@@ -470,6 +474,87 @@ export const agentMessage = pgTable(
   ],
 );
 
+// Gameplay events: where and when people played, with the videos and photos taken there.
+// Admin/moderator only; an event can be shared through a link + a short key (lib/services/gameplay-share.ts).
+export const gameplayEvent = pgTable(
+  "gameplay_event",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => randomUUID()),
+    title: text("title").notNull(),
+    description: text("description"),
+    startsAt: timestamp("starts_at").notNull(),
+    endsAt: timestamp("ends_at"),
+    locationName: text("location_name"),
+    // Optional map pin (WGS84)
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    // Share link: random token in the URL + scrypt hash of the key. Null token = not shared.
+    shareToken: text("share_token").unique(),
+    shareKeyHash: text("share_key_hash"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [index("gameplay_event_starts_at_idx").on(table.startsAt.desc())],
+);
+
+export const gameplayMedia = pgTable(
+  "gameplay_media",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => randomUUID()),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => gameplayEvent.id, { onDelete: "cascade" }),
+    kind: gameplayMediaKindEnum("kind").notNull(),
+    status: gameplayMediaStatusEnum("status").notNull().default("uploading"),
+    objectKey: text("object_key").notNull(),
+    thumbKey: text("thumb_key"),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    durationMs: integer("duration_ms"),
+    // false when the browser could not compress the video and the original was uploaded
+    compressed: boolean("compressed").default(true).notNull(),
+    caption: text("caption"),
+    // S3 multipart upload in progress (videos): id + ETags of the parts received so far
+    uploadId: text("upload_id"),
+    uploadParts: jsonb("upload_parts").$type<{ n: number; etag: string }[]>().default([]).notNull(),
+    uploadedBy: text("uploaded_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("gameplay_media_event_id_idx").on(table.eventId, table.createdAt),
+    index("gameplay_media_status_idx").on(table.status, table.createdAt),
+  ],
+);
+
+// Songs played in a video or shown in a photo; a video can hold several, each from a moment of it.
+export const gameplayMediaSong = pgTable(
+  "gameplay_media_song",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => randomUUID()),
+    mediaId: text("media_id")
+      .notNull()
+      .references(() => gameplayMedia.id, { onDelete: "cascade" }),
+    songId: text("song_id")
+      .notNull()
+      .references(() => song.id, { onDelete: "cascade" }),
+    // Where the song starts in the video, in seconds (null = not set / photo)
+    startSeconds: integer("start_seconds"),
+  },
+  (table) => [
+    index("gameplay_media_song_media_id_idx").on(table.mediaId),
+    index("gameplay_media_song_song_id_idx").on(table.songId),
+  ],
+);
+
 // Relations
 export const userRelations = relations(user, ({ one, many }) => ({
   accounts: many(account),
@@ -636,3 +721,6 @@ export type NewAgentConversation = typeof agentConversation.$inferInsert;
 export type AgentMessage = typeof agentMessage.$inferSelect;
 export type NewAgentMessage = typeof agentMessage.$inferInsert;
 export type Role = (typeof roleEnum.enumValues)[number];
+export type GameplayEvent = typeof gameplayEvent.$inferSelect;
+export type GameplayMedia = typeof gameplayMedia.$inferSelect;
+export type GameplayMediaKind = (typeof gameplayMediaKindEnum.enumValues)[number];

@@ -21,6 +21,7 @@ import {
   Music2,
   Compass,
   Scale,
+  Clapperboard,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,12 @@ function AdminDashboardContent() {
       description: t("admin.chartEditor.description"),
       href: "/admin/chart-editor",
       icon: Music2,
+    },
+    {
+      title: t("gameplay.title"),
+      description: t("gameplay.description"),
+      href: "/admin/gameplay",
+      icon: Clapperboard,
     },
     {
       title: t("admin.explore.title"),

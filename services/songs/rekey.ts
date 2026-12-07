@@ -154,12 +154,14 @@ export async function loadStoredSongs(db: Queryable): Promise<StoredSong[]> {
   }));
 }
 
-/** Rows that point at a song and are unique per (owner, song) in practice. */
-const CHILDREN = [
+/** Rows that point at a song; `owner` set = unique per (owner, song) in practice, so duplicates are dropped. */
+const CHILDREN: { table: string; owner: string | null }[] = [
   { table: "download_url", owner: "url" },
   { table: "song_list_item", owner: "list_id" },
   { table: "installation_song", owner: "installation_id" },
-] as const;
+  // A video may hold the same song twice (played at two moments): keep both rows.
+  { table: "gameplay_media_song", owner: null },
+];
 
 export async function applyRekey(db: Queryable): Promise<RekeyReport> {
   const songs = await loadStoredSongs(db);
@@ -177,6 +179,7 @@ export async function applyRekey(db: Queryable): Promise<RekeyReport> {
           WHERE c.song_id = m.loser`,
         [losers, keeps],
       );
+      if (!owner) continue;
       await db.query(
         `DELETE FROM ${table} a USING ${table} b
           WHERE a.song_id = b.song_id AND a.${owner} = b.${owner} AND a.id > b.id
