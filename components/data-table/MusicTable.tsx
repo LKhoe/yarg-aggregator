@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useCallback, memo, useRef } from "react";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  measureElement as measureVirtualElement,
+  useWindowVirtualizer,
+} from "@tanstack/react-virtual";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "@/hooks/use-translations";
 import {
@@ -170,6 +173,9 @@ interface MusicRowProps {
   virtualIndex?: number;
   measureRef?: (el: HTMLTableRowElement | null) => void;
 }
+
+/** Height of a mobile row (cover, title and artist), measured; refined at runtime */
+const MOBILE_ROW_ESTIMATE = 49;
 
 const MusicRow = memo(
   function MusicRow({
@@ -551,6 +557,8 @@ export default function MusicTable({
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   const animatedIds = useRef(new Set<string>());
+  // Size of the last measured mobile row: the estimate for rows not measured yet
+  const rowSize = useRef(MOBILE_ROW_ESTIMATE);
 
   // Get selected installation from context
   const { selectedInstallationId } = useInstallation();
@@ -944,7 +952,16 @@ export default function MusicTable({
 
   const virtualizer = useWindowVirtualizer({
     count: virtualize ? data.length : 0,
-    estimateSize: () => 53,
+    // The virtualizer doesn't measure rows while the page scrolls; it measures
+    // them when scrolling stops and shifts the scroll position by the
+    // difference for every row above the fold. With a wrong estimate a fling
+    // ends in a visible jump, so estimate with the size real rows have.
+    estimateSize: () => rowSize.current,
+    measureElement: (el, entry, instance) => {
+      const size = measureVirtualElement(el, entry, instance);
+      if (size > 0) rowSize.current = size;
+      return size;
+    },
     overscan: 8,
     scrollMargin,
     getItemKey: (i) => data[i]?.id ?? i,
@@ -1222,7 +1239,12 @@ export default function MusicTable({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody ref={tbodyRef}>
+          <TableBody
+            ref={tbodyRef}
+            // The virtualizer keeps the scroll position itself; the browser's
+            // scroll anchoring would correct the same shift a second time
+            style={virtualize ? { overflowAnchor: "none" } : undefined}
+          >
             {loading ? (
               <LoadingSkeleton />
             ) : loadError ? (
