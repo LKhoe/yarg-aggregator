@@ -48,6 +48,15 @@ describe("declared policies", () => {
     ["auth/[...all]", "POST", "public", "auth"],
     ["users/[username]", "GET", "public", null],
     ["genres", "GET", "optional", null],
+    ["gameplay/events", "GET", { role: "moderator" }, null],
+    ["gameplay/events/[id]", "DELETE", { role: "moderator" }, null],
+    ["gameplay/events/[id]/share", "PUT", { role: "admin" }, null],
+    ["gameplay/events/[id]/videos", "POST", { role: "moderator" }, "gameplay-upload"],
+    ["gameplay/events/[id]/photos", "POST", { role: "moderator" }, "gameplay-upload"],
+    ["gameplay/media/[id]/parts/[n]", "PUT", { role: "moderator" }, "gameplay-upload"],
+    ["gameplay/media/[id]/file", "GET", "optional", "gameplay-view"],
+    ["gameplay/share/[token]", "GET", "optional", "gameplay-view"],
+    ["gameplay/share/[token]", "POST", "public", "gameplay-unlock"],
   ] as const)("%s %s", async (path, method, auth, limit) => {
     expect(await policy(path, method)).toMatchObject({ auth, rateLimit: limit });
   });

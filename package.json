@@ -21,6 +21,7 @@
     "db:setup": "npx tsx lib/db/setup/apply-sql.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
     "@base-ui/react": "^1.9.0",
     "@ley0x/better-auth-lastfm": "^1.2.5",
     "@radix-ui/react-alert-dialog": "^1.2.1",
@@ -48,7 +49,9 @@
     "drizzle-orm": "^0.45.4",
     "he": "^2.0.0",
     "ioredis": "^6.0.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.67.0",
+    "mediabunny": "^1.66.5",
     "motion": "^14.9.0",
     "next": "^16.4.5",
     "next-intl": "^4.14.9",
@@ -71,6 +74,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.4",
     "@types/he": "^1.2.3",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

@@ -1,0 +1,112 @@
+/**
+ * Gameplay events: limits and pure helpers shared by the browser (compression, upload) and the
+ * server (validation). No Node or DOM imports here.
+ */
+
+/**
+ * Videos go up in parts of this size (the last one is smaller). Kept under 10 MB: Next's proxy
+ * buffers request bodies up to 10 MB, and Cloudflare's tunnel refuses bodies over 100 MB.
+ * S3 needs parts of at least 5 MiB except the last.
+ */
+export const PART_SIZE = 8 * 1024 * 1024;
+/** Largest video accepted (an uncompressed original from a phone). */
+export const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
+/** Photos are resized in the browser first, then re-encoded by the server. */
+export const MAX_PHOTO_BYTES = PART_SIZE;
+export const MAX_THUMB_BYTES = 1024 * 1024;
+
+/** Compression target: the long side of the output video, its bitrate and frame rate. */
+export const VIDEO_MAX_LONG_SIDE = 1280;
+export const VIDEO_BITRATE = 2_500_000;
+export const AUDIO_BITRATE = 128_000;
+export const VIDEO_MAX_FPS = 30;
+/** Photo size sent by the browser and stored by the server (long side). */
+export const PHOTO_MAX_LONG_SIDE = 2048;
+export const THUMB_WIDTH = 480;
+
+export const VIDEO_MIME_TYPES = ["video/mp4", "video/quicktime", "video/webm"] as const;
+export type VideoMimeType = (typeof VIDEO_MIME_TYPES)[number];
+
+export const MAX_SONGS_PER_MEDIA = 30;
+export const SHARE_KEY_MIN = 4;
+export const SHARE_KEY_MAX = 64;
+
+export function partCount(size: number): number {
+  return Math.max(1, Math.ceil(size / PART_SIZE));
+}
+
+/** Expected byte length of part `n` (1-based) of a `size`-byte upload. */
+export function partLength(size: number, n: number): number {
+  const count = partCount(size);
+  if (!Number.isInteger(n) || n < 1 || n > count) return -1;
+  return n < count ? PART_SIZE : size - (count - 1) * PART_SIZE;
+}
+
+/** Output size for a video: fits the long side in `maxLongSide`, never upscales, even numbers (H.264). */
+export function targetVideoSize(
+  width: number,
+  height: number,
+  maxLongSide = VIDEO_MAX_LONG_SIDE,
+): { width: number; height: number } {
+  const scale = Math.min(1, maxLongSide / Math.max(width, height));
+  const even = (v: number) => Math.max(2, Math.round((v * scale) / 2) * 2);
+  return { width: even(width), height: even(height) };
+}
+
+/** Container type from the first bytes of a video file, or null when it is not one we accept. */
+export function sniffVideo(head: Uint8Array): VideoMimeType | null {
+  if (head.length >= 12 && ascii(head, 4, 8) === "ftyp") {
+    return ascii(head, 8, 12) === "qt  " ? "video/quicktime" : "video/mp4";
+  }
+  if (head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) {
+    return "video/webm";
+  }
+  return null;
+}
+
+export type ImageMimeType = "image/jpeg" | "image/png" | "image/webp";
+
+export function sniffImage(head: Uint8Array): ImageMimeType | null {
+  if (head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "image/jpeg";
+  if (head.length >= 8 && ascii(head, 1, 4) === "PNG" && head[0] === 0x89) return "image/png";
+  if (head.length >= 12 && ascii(head, 0, 4) === "RIFF" && ascii(head, 8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+function ascii(bytes: Uint8Array, start: number, end: number): string {
+  return String.fromCharCode(...bytes.subarray(start, end));
+}
+
+/**
+ * A single `bytes=` range, as browsers send for video seeking, or null (no or unsupported header:
+ * serve the whole file). Multi-range requests are answered with the whole file.
+ */
+export function parseRangeHeader(header: string | null): string | null {
+  if (!header) return null;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  if (m[1] !== "" && m[2] !== "" && Number(m[2]) < Number(m[1])) return null;
+  return `bytes=${m[1]}-${m[2]}`;
+}
+
+/** "1:05", "12:00", "1:02:03" */
+export function formatDuration(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
+/** Parses "1:05", "65", "1:02:03" into seconds; null when it isn't a time. */
+export function parseDuration(text: string): number | null {
+  const t = text.trim();
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(t)) return null;
+  return t.split(":").reduce((acc, part) => acc * 60 + Number(part), 0);
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}

@@ -55,6 +55,17 @@ export const RATE_LIMIT_POLICIES = {
     store: "redis",
     failMode: { open: { timeoutMs: 1000 } },
   },
+  /** Gameplay uploads (video parts, photos, thumbnails) by staff. A 2 GB video is 256 parts. */
+  gameplayUpload: { name: "gameplay-upload", limit: 1500, windowSeconds: 3600, subject: "user", store: "redis" },
+  /** Share key attempts per client IP: the brute-force guard for the short keys. */
+  gameplayShareUnlock: { name: "gameplay-unlock", limit: 10, windowSeconds: 900, subject: "ip", store: "redis" },
+  /**
+   * Share key attempts per link, whatever the IP (counted by the unlock route with the token as subject):
+   * a distributed guess at one link stops after this many tries an hour.
+   */
+  gameplayShareUnlockLink: { name: "gameplay-unlock-link", limit: 30, windowSeconds: 3600, subject: "global", store: "redis" },
+  /** Shared event pages and their files (a video seek is one ranged request). In memory, fails open. */
+  gameplayShareView: { name: "gameplay-view", limit: 600, windowSeconds: 60, subject: "ip", store: "memory" },
   /** Browser metrics beacon, per client IP. In process memory: the keys never leave it. */
   metrics: { name: "metrics", limit: 30, windowSeconds: 60, subject: "ip", store: "memory" },
   /** Browser metrics beacon, one counter for the whole app. */

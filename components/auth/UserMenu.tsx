@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, Settings, Heart, LogOut, Shield, LogIn } from "lucide-react";
+import { User, Settings, Heart, LogOut, Shield, LogIn, Clapperboard } from "lucide-react";
 import Link from "next/link";
 
 export function UserMenu() {
@@ -96,13 +96,21 @@ export function UserMenu() {
             {t("profile.settings")}
           </Link>
         </DropdownMenuItem>
-        {hasRole("admin") && (
+        {hasRole("moderator") && (
           <>
             <DropdownMenuSeparator />
+            {hasRole("admin") && (
+              <DropdownMenuItem asChild>
+                <Link href="/admin" className="cursor-pointer">
+                  <Shield className="mr-2 h-4 w-4" />
+                  {t("admin.dashboard")}
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild>
-              <Link href="/admin" className="cursor-pointer">
-                <Shield className="mr-2 h-4 w-4" />
-                {t("admin.dashboard")}
+              <Link href="/admin/gameplay" className="cursor-pointer">
+                <Clapperboard className="mr-2 h-4 w-4" />
+                {t("gameplay.title")}
               </Link>
             </DropdownMenuItem>
           </>

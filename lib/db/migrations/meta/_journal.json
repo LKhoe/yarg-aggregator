@@ -113,6 +113,13 @@
       "when": 1796351588142,
       "tag": "0015_default_installation",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796612668173,
+      "tag": "0016_gameplay_events",
+      "breakpoints": true
     }
   ]
 }
