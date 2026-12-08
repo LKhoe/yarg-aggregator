@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect, useCallback, memo, useRef } from "react";
-import {
-  measureElement as measureVirtualElement,
-  useWindowVirtualizer,
-} from "@tanstack/react-virtual";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { MOBILE_ROW_HEIGHT, virtualRowPadding } from "@/lib/virtual-rows";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "@/hooks/use-translations";
 import {
@@ -169,13 +167,9 @@ interface MusicRowProps {
   onAddToList: (listId: string, songId: string) => Promise<unknown>;
   onSongSelect?: (event: SongSelectEvent) => void;
   animationDelay?: number;
-  /** Set when the list is virtualized so the virtualizer can measure the row */
+  /** Set when the list is virtualized: the row gets the fixed height the virtualizer lays it out with */
   virtualIndex?: number;
-  measureRef?: (el: HTMLTableRowElement | null) => void;
 }
-
-/** Height of a mobile row (cover, title and artist), measured; refined at runtime */
-const MOBILE_ROW_ESTIMATE = 49;
 
 const MusicRow = memo(
   function MusicRow({
@@ -187,7 +181,6 @@ const MusicRow = memo(
     onSongSelect,
     animationDelay,
     virtualIndex,
-    measureRef,
   }: MusicRowProps) {
     const { t } = useTranslations();
     const reduceMotion = usePrefersReducedMotion();
@@ -208,9 +201,11 @@ const MusicRow = memo(
           e.preventDefault(); // keep Space from scrolling the page
           selectSong(e.currentTarget);
         }}
-        data-index={virtualIndex}
+        // Virtualized rows are never measured (see lib/virtual-rows.ts): pin the height
+        style={
+          virtualIndex !== undefined ? { height: MOBILE_ROW_HEIGHT } : undefined
+        }
         ref={(el) => {
-          measureRef?.(el);
           if (el && animationDelay !== undefined && !reduceMotion) {
             el.style.opacity = "0";
             el.style.animation = `fade-slide-up 0.3s ease-out ${animationDelay}ms forwards`;
@@ -557,8 +552,6 @@ export default function MusicTable({
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   const animatedIds = useRef(new Set<string>());
-  // Size of the last measured mobile row: the estimate for rows not measured yet
-  const rowSize = useRef(MOBILE_ROW_ESTIMATE);
 
   // Get selected installation from context
   const { selectedInstallationId } = useInstallation();
@@ -952,28 +945,20 @@ export default function MusicTable({
 
   const virtualizer = useWindowVirtualizer({
     count: virtualize ? data.length : 0,
-    // The virtualizer doesn't measure rows while the page scrolls; it measures
-    // them when scrolling stops and shifts the scroll position by the
-    // difference for every row above the fold. With a wrong estimate a fling
-    // ends in a visible jump, so estimate with the size real rows have.
-    estimateSize: () => rowSize.current,
-    measureElement: (el, entry, instance) => {
-      const size = measureVirtualElement(el, entry, instance);
-      if (size > 0) rowSize.current = size;
-      return size;
-    },
+    // Rows have this exact height from CSS and are never measured: a measured
+    // size that differs makes the virtualizer move the scroll position, which
+    // on iOS lands mid-fling and throws the list back (lib/virtual-rows.ts).
+    estimateSize: () => MOBILE_ROW_HEIGHT,
     overscan: 8,
     scrollMargin,
     getItemKey: (i) => data[i]?.id ?? i,
   });
   const virtualItems = virtualize ? virtualizer.getVirtualItems() : [];
-  const padTop =
-    virtualItems.length > 0 ? virtualItems[0].start - scrollMargin : 0;
-  const padBottom =
-    virtualItems.length > 0
-      ? virtualizer.getTotalSize() -
-        (virtualItems[virtualItems.length - 1].end - scrollMargin)
-      : 0;
+  const { top: padTop, bottom: padBottom } = virtualRowPadding(
+    virtualItems,
+    virtualizer.getTotalSize(),
+    scrollMargin,
+  );
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
@@ -1241,8 +1226,8 @@ export default function MusicTable({
           </TableHeader>
           <TableBody
             ref={tbodyRef}
-            // The virtualizer keeps the scroll position itself; the browser's
-            // scroll anchoring would correct the same shift a second time
+            // Rows swap in and out at fixed heights; the browser's scroll
+            // anchoring must not shift the page while they do
             style={virtualize ? { overflowAnchor: "none" } : undefined}
           >
             {loading ? (
@@ -1290,8 +1275,14 @@ export default function MusicTable({
               </TableRow>
             ) : virtualize ? (
               <>
+                {/* Spacers are keyed by their height so a new height is a new
+                    row. Safari (iOS) doesn't re-lay out the table when only a
+                    spacer's height changes: it kept the old height until
+                    something else repainted (with visual effects off, nothing
+                    did), so the page shrank or grew under the fling and the
+                    list jumped or went blank. Inserted rows are always laid out. */}
                 {padTop > 0 && (
-                  <tr aria-hidden style={{ height: padTop }}>
+                  <tr key={`top-${padTop}`} aria-hidden style={{ height: padTop }}>
                     <td colSpan={6} className="p-0 border-0" />
                   </tr>
                 )}
@@ -1304,7 +1295,6 @@ export default function MusicTable({
                       key={music.id}
                       music={music}
                       virtualIndex={vi.index}
-                      measureRef={virtualizer.measureElement}
                       isAuthenticated={isAuthenticated}
                       toggleFavorite={toggleFavorite}
                       lists={nonFavoriteLists}
@@ -1323,7 +1313,7 @@ export default function MusicTable({
                   );
                 })}
                 {padBottom > 0 && (
-                  <tr aria-hidden style={{ height: padBottom }}>
+                  <tr key={`bottom-${padBottom}`} aria-hidden style={{ height: padBottom }}>
                     <td colSpan={6} className="p-0 border-0" />
                   </tr>
                 )}
