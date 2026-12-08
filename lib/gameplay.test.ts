@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
   PART_SIZE,
+  checkConvertedVideo,
   formatDuration,
   parseDuration,
   parseRangeHeader,
   partCount,
   partLength,
+  planVideoConversion,
   sniffImage,
   sniffVideo,
   targetVideoSize,
@@ -105,5 +107,53 @@ describe("durations", () => {
     expect(parseDuration("1:5:")).toBeNull();
     expect(parseDuration("abc")).toBeNull();
     expect(parseDuration("-1")).toBeNull();
+  });
+});
+
+describe("planVideoConversion", () => {
+  it("uses a conversion that keeps every track", () => {
+    expect(planVideoConversion({ isValid: true, discarded: [] })).toEqual({ ok: true });
+  });
+
+  it("refuses a valid conversion that would drop an undecodable video (iPhone HEVC → audio-only MP4)", () => {
+    const plan = planVideoConversion({
+      isValid: true,
+      discarded: [{ type: "video", reason: "undecodable_source_codec" }],
+    });
+    expect(plan).toEqual({ ok: false, reason: "undecodable" });
+  });
+
+  it("names the missing encoder and other video losses", () => {
+    expect(planVideoConversion({ isValid: true, discarded: [{ type: "video", reason: "no_encodable_target_codec" }] }))
+      .toEqual({ ok: false, reason: "noEncoder" });
+    expect(planVideoConversion({ isValid: true, discarded: [{ type: "video", reason: "cannot_copy" }] }))
+      .toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("refuses a conversion that drops the audio or is invalid", () => {
+    expect(planVideoConversion({ isValid: true, discarded: [{ type: "audio", reason: "no_encodable_target_codec" }] }))
+      .toEqual({ ok: false, reason: "audioLost" });
+    expect(planVideoConversion({ isValid: false, discarded: [] })).toEqual({ ok: false, reason: "failed" });
+  });
+});
+
+describe("checkConvertedVideo", () => {
+  const base = { outputBytes: 70e6, originalBytes: 300e6, videoDurationSec: 254.7, sourceDurationSec: 254.8 };
+
+  it("accepts a smaller output with a full-length video track", () => {
+    expect(checkConvertedVideo(base)).toEqual({ ok: true });
+  });
+
+  it("rejects an output without a video track", () => {
+    expect(checkConvertedVideo({ ...base, outputBytes: 5e6, videoDurationSec: null }))
+      .toEqual({ ok: false, reason: "badOutput" });
+  });
+
+  it("rejects a video track that stops early", () => {
+    expect(checkConvertedVideo({ ...base, videoDurationSec: 10 })).toEqual({ ok: false, reason: "badOutput" });
+  });
+
+  it("keeps the original when the output isn't smaller", () => {
+    expect(checkConvertedVideo({ ...base, outputBytes: 300e6 })).toEqual({ ok: false, reason: "notSmaller" });
   });
 });

@@ -951,6 +951,7 @@
     "editMedia": "编辑说明和歌曲",
     "mediaCount": "{count} 个视频/照片",
     "notCompressed": "原始文件（未压缩）",
+    "cannotConvert": "此浏览器无法转换该视频(例如 iPhone 的 HEVC/HDR),因此将上传原始文件。若要更小的文件,请在 Mac 或 iPhone 上用 Safari 或 Chrome 上传。",
     "openInMaps": "在地图中打开",
     "previous": "上一个",
     "next": "下一个",

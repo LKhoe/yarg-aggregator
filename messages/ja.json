@@ -951,6 +951,7 @@
     "editMedia": "キャプションと曲を編集",
     "mediaCount": "動画/写真 {count} 件",
     "notCompressed": "オリジナル（未圧縮）",
+    "cannotConvert": "このブラウザではこの動画(iPhone の HEVC/HDR など)を変換できないため、元のファイルを送信します。小さくするには Mac または iPhone の Safari か Chrome からアップロードしてください。",
     "openInMaps": "地図で開く",
     "previous": "前へ",
     "next": "次へ",

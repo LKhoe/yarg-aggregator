@@ -10,6 +10,7 @@
 import {
   ALL_FORMATS,
   BlobSource,
+  BufferSource,
   BufferTarget,
   CanvasSink,
   Conversion,
@@ -28,7 +29,10 @@ import {
   THUMB_WIDTH,
   VIDEO_BITRATE,
   VIDEO_MAX_FPS,
+  checkConvertedVideo,
+  planVideoConversion,
   targetVideoSize,
+  type VideoFallbackReason,
 } from "@/lib/gameplay";
 
 export class UploadError extends Error {
@@ -48,6 +52,8 @@ export interface PreparedVideo {
   height: number | null;
   durationMs: number | null;
   thumbnail: Blob | null;
+  /** Set when the original goes up because the compressed copy couldn't be made or used. */
+  fallback?: VideoFallbackReason;
 }
 
 function throwIfAborted(signal?: AbortSignal) {
@@ -68,9 +74,24 @@ async function videoThumbnail(track: InputVideoTrack, durationSec: number): Prom
   return frame ? canvasToBlob(frame.canvas, "image/jpeg", 0.8) : null;
 }
 
+/** Duration of the video track of a finished conversion, or null when it has none (or can't be read). */
+async function outputVideoDuration(buffer: ArrayBuffer): Promise<number | null> {
+  const output = new Input({ source: new BufferSource(buffer), formats: ALL_FORMATS });
+  try {
+    const track = await output.getPrimaryVideoTrack();
+    return track ? await track.computeDuration() : null;
+  } catch {
+    return null;
+  } finally {
+    output.dispose();
+  }
+}
+
 /**
  * Compresses `file` to an MP4 (H.264, long side 1280, ~2.5 Mbps, audio copied). Falls back to the
- * original when the browser can't decode/encode it or when the result isn't smaller.
+ * original, with `fallback` saying why, when the browser can't decode/encode it, when the result
+ * would lose the video or audio, or when it isn't smaller. Never returns a file without picture:
+ * a phone's HEVC video in a browser without an HEVC decoder goes up as the original.
  * `onProgress` gets 0..1.
  */
 export async function prepareVideo(
@@ -78,26 +99,29 @@ export async function prepareVideo(
   onProgress: (p: number) => void,
   signal?: AbortSignal,
 ): Promise<PreparedVideo> {
-  const original = (meta: Partial<PreparedVideo> = {}): PreparedVideo => {
+  const original = (fallback: VideoFallbackReason, meta: Partial<PreparedVideo> = {}): PreparedVideo => {
     if (file.size > MAX_VIDEO_BYTES) throw new UploadError("Video too large", "tooLarge");
-    return { blob: file, compressed: false, width: null, height: null, durationMs: null, thumbnail: null, ...meta };
+    if (fallback !== "notSmaller") console.warn(`Video not compressed (${fallback}), uploading the original`);
+    return { blob: file, compressed: false, width: null, height: null, durationMs: null, thumbnail: null, ...meta, fallback };
   };
 
-  if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined") return original();
+  if (typeof VideoEncoder === "undefined" || typeof VideoDecoder === "undefined") return original("noWebCodecs");
 
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
     const track = await input.getPrimaryVideoTrack().catch(() => null);
-    if (!track) return original();
+    if (!track) return original("noVideoTrack");
     const durationSec = await input.computeDuration();
+    const decodable = await track.canDecode().catch(() => false);
     const meta = {
       width: track.displayWidth,
       height: track.displayHeight,
       durationMs: Math.round(durationSec * 1000),
-      thumbnail: await videoThumbnail(track, durationSec).catch(() => null),
+      thumbnail: decodable ? await videoThumbnail(track, durationSec).catch(() => null) : null,
     };
+    if (!decodable) return original("undecodable", meta);
     throwIfAborted(signal);
-    if (!(await canEncodeVideo("avc").catch(() => false))) return original(meta);
+    if (!(await canEncodeVideo("avc").catch(() => false))) return original("noEncoder", meta);
 
     const size = targetVideoSize(track.displayWidth, track.displayHeight);
     const fps = (await track.computePacketStats(120).catch(() => null))?.averagePacketRate ?? 0;
@@ -117,8 +141,11 @@ export async function prepareVideo(
       // No audio options: AAC from phones is copied as is (Firefox can't encode AAC).
       showWarnings: false,
     });
-    const lostAudio = conversion.discardedTracks.some((d) => d.track.isAudioTrack());
-    if (!conversion.isValid || lostAudio) return original(meta);
+    const plan = planVideoConversion({
+      isValid: conversion.isValid,
+      discarded: conversion.discardedTracks.map((d) => ({ type: d.track.type, reason: d.reason })),
+    });
+    if (!plan.ok) return original(plan.reason, meta);
 
     const onAbort = () => void conversion.cancel();
     signal?.addEventListener("abort", onAbort);
@@ -127,14 +154,20 @@ export async function prepareVideo(
       await conversion.execute();
     } catch (err) {
       if (err instanceof ConversionCanceledError || signal?.aborted) throw new UploadError("Canceled", "canceled");
-      console.warn("Video compression failed, uploading the original", err);
-      return original(meta);
+      console.warn("Video compression failed", err);
+      return original("failed", meta);
     } finally {
       signal?.removeEventListener("abort", onAbort);
     }
 
     const buffer = output.target.buffer;
-    if (!buffer || buffer.byteLength >= file.size) return original({ ...meta, compressed: true });
+    const check = checkConvertedVideo({
+      outputBytes: buffer?.byteLength ?? 0,
+      originalBytes: file.size,
+      videoDurationSec: buffer ? await outputVideoDuration(buffer) : null,
+      sourceDurationSec: durationSec,
+    });
+    if (!check.ok || !buffer) return original(check.ok ? "badOutput" : check.reason, meta);
     return { ...meta, blob: new Blob([buffer], { type: "video/mp4" }), compressed: true, ...size };
   } finally {
     input.dispose();

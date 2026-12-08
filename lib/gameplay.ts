@@ -55,6 +55,72 @@ export function targetVideoSize(
   return { width: even(width), height: even(height) };
 }
 
+/**
+ * Why a video went up as the original instead of the browser's compressed copy.
+ * `undecodable`: the browser can't decode the source (e.g. iPhone HEVC/HDR in Firefox or in Chrome
+ * without the OS's HEVC decoder): the only case worth telling the user about.
+ */
+export type VideoFallbackReason =
+  | "noWebCodecs"
+  | "noVideoTrack"
+  | "undecodable"
+  | "noEncoder"
+  | "audioLost"
+  | "failed"
+  | "badOutput"
+  | "notSmaller";
+
+/** What a conversion would drop, as mediabunny reports it in `Conversion.discardedTracks`. */
+export interface DiscardedTrackInfo {
+  type: string; // "video" | "audio" | "subtitle"
+  reason: string; // e.g. "undecodable_source_codec", "no_encodable_target_codec"
+}
+
+/**
+ * Decides, before running it, whether a conversion may be used. A conversion that drops the video
+ * track is still "valid" for mediabunny (the audio remains), and running it saves an audio-only MP4:
+ * that is how iPhone HEVC videos ended up without picture. Any lost video or audio means the original.
+ */
+export function planVideoConversion(c: {
+  isValid: boolean;
+  discarded: DiscardedTrackInfo[];
+}): { ok: true } | { ok: false; reason: VideoFallbackReason } {
+  const video = c.discarded.find((d) => d.type === "video");
+  if (video) {
+    return {
+      ok: false,
+      reason:
+        video.reason === "undecodable_source_codec" || video.reason === "unknown_source_codec"
+          ? "undecodable"
+          : video.reason === "no_encodable_target_codec"
+            ? "noEncoder"
+            : "failed",
+    };
+  }
+  if (c.discarded.some((d) => d.type === "audio")) return { ok: false, reason: "audioLost" };
+  if (!c.isValid) return { ok: false, reason: "failed" };
+  return { ok: true };
+}
+
+/**
+ * Checks the compressed file itself before it replaces the original: it must have a video track
+ * covering (almost) the whole source and be smaller than the original.
+ */
+export function checkConvertedVideo(c: {
+  outputBytes: number;
+  originalBytes: number;
+  /** Duration of the output's video track in seconds, or null when the output has no video track. */
+  videoDurationSec: number | null;
+  sourceDurationSec: number;
+}): { ok: true } | { ok: false; reason: VideoFallbackReason } {
+  if (c.outputBytes <= 0 || c.videoDurationSec === null) return { ok: false, reason: "badOutput" };
+  if (c.sourceDurationSec > 0 && c.videoDurationSec < c.sourceDurationSec * 0.9) {
+    return { ok: false, reason: "badOutput" };
+  }
+  if (c.outputBytes >= c.originalBytes) return { ok: false, reason: "notSmaller" };
+  return { ok: true };
+}
+
 /** Container type from the first bytes of a video file, or null when it is not one we accept. */
 export function sniffVideo(head: Uint8Array): VideoMimeType | null {
   if (head.length >= 12 && ascii(head, 4, 8) === "ftyp") {
