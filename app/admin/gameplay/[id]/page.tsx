@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { EventDetails } from "@/components/gameplay/EventDetails";
 import { EventFormDialog } from "@/components/gameplay/EventFormDialog";
+import { formatEventTitle } from "@/components/gameplay/format";
 import { MediaGrid } from "@/components/gameplay/MediaGrid";
 import { MediaUploader } from "@/components/gameplay/MediaUploader";
 import { MediaViewer } from "@/components/gameplay/MediaViewer";
@@ -32,7 +33,7 @@ import { YargHistoryImport } from "@/components/gameplay/YargHistoryImport";
 import type { AdminEventView, MediaView, PlayView } from "@/components/gameplay/types";
 
 function EventContent({ id }: { id: string }) {
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const { hasRole } = useAuth();
   const router = useRouter();
   const [event, setEvent] = useState<AdminEventView | null>(null);
@@ -94,7 +95,7 @@ function EventContent({ id }: { id: string }) {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <h1 className="flex-1 min-w-0 text-2xl font-bold break-words">{event.title}</h1>
+        <h1 className="flex-1 min-w-0 text-2xl font-bold break-words">{formatEventTitle(locale, event.locationName, event.startsAt)}</h1>
         <div className="flex flex-wrap gap-2">
           <YargHistoryImport event={event} onImported={setPlays} />
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>

@@ -23,3 +23,16 @@ export function formatEventWhen(locale: string, startsAt: string, endsAt: string
     : date.format(end);
   return `${date.format(start)} – ${endText}`;
 }
+
+/**
+ * An event's title: "<place> · <date>", the date numeric in the viewer's locale
+ * ("Bar do Zé · 12/10/2026" in en-US, "Bar do Zé · 10/12/2026" in pt-BR).
+ * Events have no stored title; the place is required for this reason.
+ */
+export function formatEventTitle(locale: string, locationName: string, startsAt: string): string {
+  const date = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }).format(
+    new Date(startsAt),
+  );
+  const place = locationName.trim();
+  return place ? `${place} · ${date}` : date;
+}

@@ -964,11 +964,11 @@
     "viewerDescription": "活动的视频或照片及其歌曲。",
     "uploadFailed": "{name} 上传失败。",
     "fields": {
-      "title": "标题",
       "startsAt": "开始",
       "endsAt": "结束（可选）",
       "location": "地点",
       "locationPlaceholder": "例如：João 家，圣保罗",
+      "locationHint": "必填，即使已在地图上标记：活动标题由地点和日期组成。",
       "pinOnMap": "地图",
       "pinHint": "点击地图标记地点（可选）。",
       "pinSet": "已标记地点。点击其他位置可移动。",

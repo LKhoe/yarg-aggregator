@@ -482,11 +482,11 @@ export const gameplayEvent = pgTable(
     id: text("id")
       .primaryKey()
       .$default(() => randomUUID()),
-    title: text("title").notNull(),
+    // No stored title: it is shown as "<place> · <date>" in the viewer's locale (components/gameplay/format.ts)
     description: text("description"),
     startsAt: timestamp("starts_at").notNull(),
     endsAt: timestamp("ends_at"),
-    locationName: text("location_name"),
+    locationName: text("location_name").notNull(),
     // Optional map pin (WGS84)
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),

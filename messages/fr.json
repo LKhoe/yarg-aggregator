@@ -964,11 +964,11 @@
     "viewerDescription": "Vidéo ou photo de l'événement, avec ses morceaux.",
     "uploadFailed": "Échec de l'envoi de {name}.",
     "fields": {
-      "title": "Titre",
       "startsAt": "Début",
       "endsAt": "Fin (facultatif)",
       "location": "Lieu",
       "locationPlaceholder": "ex. Chez João, São Paulo",
+      "locationHint": "Obligatoire, même avec une épingle sur la carte : l'événement est intitulé avec le lieu et la date.",
       "pinOnMap": "Carte",
       "pinHint": "Cliquez sur la carte pour placer un repère (facultatif).",
       "pinSet": "Repère placé. Cliquez ailleurs pour le déplacer.",

@@ -40,11 +40,10 @@ import { hashShareKey, newShareToken } from "@/lib/services/gameplay-share";
 const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000;
 
 export interface EventInput {
-  title: string;
   description: string | null;
   startsAt: Date;
   endsAt: Date | null;
-  locationName: string | null;
+  locationName: string;
   latitude: number | null;
   longitude: number | null;
 }
@@ -72,13 +71,13 @@ export interface MediaView {
   songs: MediaSongView[];
 }
 
+/** No title: shown as formatEventTitle(locale, locationName, startsAt) (components/gameplay/format.ts). */
 export interface EventView {
   id: string;
-  title: string;
   description: string | null;
   startsAt: string;
   endsAt: string | null;
-  locationName: string | null;
+  locationName: string;
   latitude: number | null;
   longitude: number | null;
 }
@@ -109,7 +108,6 @@ function requireStorage() {
 function eventView(e: GameplayEvent): EventView {
   return {
     id: e.id,
-    title: e.title,
     description: e.description,
     startsAt: e.startsAt.toISOString(),
     endsAt: e.endsAt?.toISOString() ?? null,
