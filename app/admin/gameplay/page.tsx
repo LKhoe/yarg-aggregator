@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventFormDialog } from "@/components/gameplay/EventFormDialog";
-import { formatEventTitle, formatEventWhen } from "@/components/gameplay/format";
+import { formatEventTitle, formatEventDate } from "@/components/gameplay/format";
 import { mediaFileUrl } from "@/lib/gameplay-client";
 import type { EventListItem } from "@/components/gameplay/types";
 import { useRouter } from "next/navigation";
@@ -81,12 +81,12 @@ function GameplayEventsContent() {
                 </div>
                 <CardContent className="space-y-1 p-4">
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-semibold leading-tight">{formatEventTitle(locale, e.locationName, e.startsAt)}</h2>
+                    <h2 className="font-semibold leading-tight">{formatEventTitle(locale, e.locationName, e.date)}</h2>
                     {e.shareToken && <Link2 className="h-4 w-4 shrink-0 text-primary" aria-label={t("gameplay.share.shared")} />}
                   </div>
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <CalendarDays className="h-3.5 w-3.5" />
-                    {formatEventWhen(locale, e.startsAt, e.endsAt)}
+                    {formatEventDate(locale, e.date)}
                   </p>
                   <p className="text-xs text-muted-foreground">{t("gameplay.mediaCount", { count: e.mediaCount })}</p>
                 </CardContent>

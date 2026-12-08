@@ -964,8 +964,7 @@
     "viewerDescription": "Video o foto del evento, con sus canciones.",
     "uploadFailed": "Falló la subida de {name}.",
     "fields": {
-      "startsAt": "Inicio",
-      "endsAt": "Fin (opcional)",
+      "date": "Fecha",
       "location": "Lugar",
       "locationPlaceholder": "p. ej. Casa de João, São Paulo",
       "locationHint": "Obligatorio, incluso con un pin en el mapa: el evento se titula con el lugar y la fecha.",

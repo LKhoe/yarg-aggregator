@@ -964,8 +964,7 @@
     "viewerDescription": "Video or photo of the event, with its songs.",
     "uploadFailed": "Upload of {name} failed.",
     "fields": {
-      "startsAt": "Start",
-      "endsAt": "End (optional)",
+      "date": "Date",
       "location": "Place",
       "locationPlaceholder": "e.g. João's house, São Paulo",
       "locationHint": "Required, even with a map pin: the event is titled with the place and date.",

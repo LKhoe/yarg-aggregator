@@ -13,6 +13,8 @@
 // Client-safe: no Node or DB imports. The SQLite engine (sql.js) is passed in.
 // =============================================================================
 
+import { parseEventDate } from "@/lib/gameplay";
+
 /** The part of a sql.js `Database` used here */
 export interface SqlDatabase {
   exec(sql: string): { columns: string[]; values: unknown[][] }[];
@@ -239,19 +241,16 @@ export function readYargHistory(db: SqlDatabase, options: ReadOptions = {}): Yar
 }
 
 /**
- * The window of an event used to pick its plays: from the start to the end, or to the end of the
- * start's day when it has no end; with an hour of slack each side (clocks, late entries).
+ * The window of an event used to pick its plays: its whole day in the browser's time zone, up to
+ * 6:00 the next morning, since a party often goes past midnight.
  */
-export function eventPlayWindow(startsAt: string, endsAt: string | null): { from: Date; to: Date } {
-  const SLACK = 60 * 60 * 1000;
-  const start = new Date(startsAt);
-  let end: Date;
-  if (endsAt) end = new Date(endsAt);
-  else {
-    end = new Date(start);
-    end.setHours(23, 59, 59, 999);
-  }
-  return { from: new Date(start.getTime() - SLACK), to: new Date(end.getTime() + SLACK) };
+export function eventPlayWindow(date: string): { from: Date; to: Date } {
+  const day = parseEventDate(date);
+  if (!day) throw new Error(`Invalid event date: ${date}`);
+  const to = new Date(day);
+  to.setDate(to.getDate() + 1);
+  to.setHours(6, 0, 0, 0);
+  return { from: day, to };
 }
 
 /** Icon key of `InstrumentIcon` for a YARG instrument name */

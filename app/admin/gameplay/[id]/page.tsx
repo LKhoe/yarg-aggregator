@@ -95,7 +95,7 @@ function EventContent({ id }: { id: string }) {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <h1 className="flex-1 min-w-0 text-2xl font-bold break-words">{formatEventTitle(locale, event.locationName, event.startsAt)}</h1>
+        <h1 className="flex-1 min-w-0 text-2xl font-bold break-words">{formatEventTitle(locale, event.locationName, event.date)}</h1>
         <div className="flex flex-wrap gap-2">
           <YargHistoryImport event={event} onImported={setPlays} />
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>

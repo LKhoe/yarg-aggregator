@@ -61,7 +61,7 @@ export function SongPicker({ onPick }: SongPickerProps) {
             <li key={s.id}>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-accent"
+                className="group flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                 onClick={() => {
                   onPick({ songId: s.id!, title: s.name, artist: s.artist, albumImageUrl: s.coverUrl || null });
                   setQuery("");
@@ -76,7 +76,9 @@ export function SongPicker({ onPick }: SongPickerProps) {
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{s.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{s.artist}</span>
+                  <span className="block truncate text-xs text-muted-foreground group-hover:text-accent-foreground/80 group-focus-visible:text-accent-foreground/80">
+                    {s.artist}
+                  </span>
                 </span>
               </button>
             </li>

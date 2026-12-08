@@ -10,6 +10,7 @@ import {
   jsonb,
   bigint,
   doublePrecision,
+  date,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -484,8 +485,8 @@ export const gameplayEvent = pgTable(
       .$default(() => randomUUID()),
     // No stored title: it is shown as "<place> · <date>" in the viewer's locale (components/gameplay/format.ts)
     description: text("description"),
-    startsAt: timestamp("starts_at").notNull(),
-    endsAt: timestamp("ends_at"),
+    // Calendar day only ("2026-12-10"), no time
+    date: date("date", { mode: "string" }).notNull(),
     locationName: text("location_name").notNull(),
     // Optional map pin (WGS84)
     latitude: doublePrecision("latitude"),
@@ -497,7 +498,7 @@ export const gameplayEvent = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
-  (table) => [index("gameplay_event_starts_at_idx").on(table.startsAt.desc())],
+  (table) => [index("gameplay_event_date_idx").on(table.date.desc())],
 );
 
 export const gameplayMedia = pgTable(

@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { MAX_PLAYERS_PER_PLAY, YARG_DIFFICULTIES, YARG_INSTRUMENTS } from "@/lib/yarg-history";
-import { MAX_PLAYS_PER_IMPORT, MAX_SONGS_PER_MEDIA, MAX_VIDEO_BYTES, SHARE_KEY_MAX, SHARE_KEY_MIN } from "@/lib/gameplay";
+import {
+  MAX_PLAYS_PER_IMPORT,
+  MAX_SONGS_PER_MEDIA,
+  MAX_VIDEO_BYTES,
+  SHARE_KEY_MAX,
+  SHARE_KEY_MIN,
+  parseEventDate,
+} from "@/lib/gameplay";
 
 const optionalText = (max: number) =>
   z
@@ -13,8 +20,10 @@ const optionalText = (max: number) =>
 export const eventBody = z
   .object({
     description: optionalText(4000),
-    startsAt: z.coerce.date({ error: "Start date is required" }),
-    endsAt: z.coerce.date().nullish().transform((v) => v ?? null),
+    // Calendar day only, "2026-12-10"
+    date: z
+      .string({ error: "Date is required" })
+      .refine((v) => parseEventDate(v) !== null, { error: "Date is required" }),
     // Required even with a map pin: the event's title is "<place> · <date>"
     locationName: z
       .string({ error: "Place is required" })
@@ -24,7 +33,6 @@ export const eventBody = z
     latitude: z.number().min(-90).max(90).nullish().transform((v) => v ?? null),
     longitude: z.number().min(-180).max(180).nullish().transform((v) => v ?? null),
   })
-  .refine((e) => !e.endsAt || e.endsAt >= e.startsAt, { error: "The end must be after the start", path: ["endsAt"] })
   .refine((e) => (e.latitude === null) === (e.longitude === null), { error: "Map pin needs latitude and longitude" });
 
 export const videoUploadBody = z.object({
