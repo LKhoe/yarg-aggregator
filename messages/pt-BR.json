@@ -1023,6 +1023,32 @@
       "open": "Abrir",
       "wrongKey": "Chave incorreta.",
       "tooMany": "Muitas tentativas. Tente de novo mais tarde."
+    },
+    "history": {
+      "importButton": "Importar histórico do YARG",
+      "dialogTitle": "Importar histórico do YARG",
+      "dialogDescription": "O YARG salva cada música que você termina no scores.db. Escolha esse arquivo: ele é lido neste navegador e só as músicas tocadas durante este evento são salvas.",
+      "whereTitle": "Onde fica o arquivo",
+      "windowsHint": "No Windows, aperte Win + R, cole o caminho e aperte Enter para abrir, ou copie o arquivo para este aparelho.",
+      "closeYargHint": "Feche o YARG antes, para as últimas músicas estarem no arquivo.",
+      "chooseFile": "Escolher scores.db",
+      "reading": "Lendo…",
+      "chooseAnother": "Escolher outro arquivo",
+      "notScoresDb": "Este não é o scores.db do YARG.",
+      "readError": "Não foi possível ler o arquivo.",
+      "noneInWindow": "Nenhuma música deste arquivo foi tocada entre {from} e {to}.",
+      "found": "{count} músicas tocadas durante o evento",
+      "selectAll": "Todas",
+      "selectNone": "Nenhuma",
+      "save": "Salvar {count} músicas",
+      "imported": "{added} músicas salvas.",
+      "importedSkipped": "{added} músicas salvas ({skipped} já estavam lá).",
+      "importError": "Não foi possível salvar as músicas.",
+      "sectionTitle": "Músicas tocadas",
+      "speed": "velocidade {speed}%",
+      "bots": "Bots",
+      "charter": "Chart de {charter}",
+      "remove": "Remover {title}"
     }
   }
 }

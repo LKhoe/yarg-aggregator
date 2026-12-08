@@ -3,7 +3,7 @@ import { z } from "zod";
 import { route, ApiError } from "@/lib/api/route";
 import { unlockBody } from "@/lib/api/gameplay-schemas";
 import { RATE_LIMIT_POLICIES, rateLimit, tooManyRequests } from "@/lib/services/rate-limit";
-import { getEventByShareToken, listMedia, publicEventView } from "@/lib/services/gameplay";
+import { getEventByShareToken, listMedia, listPlays, publicEventView } from "@/lib/services/gameplay";
 import { canViewEvent } from "@/lib/services/gameplay-access";
 import {
   SHARE_COOKIE_DAYS,
@@ -32,7 +32,8 @@ export const GET = route(
     if (!event || !shareBinding(event) || !canViewEvent(request, user, event)) {
       throw new ApiError(401, "Locked", { locked: true });
     }
-    return { event: publicEventView(event), media: await listMedia(event.id) };
+    const [media, plays] = await Promise.all([listMedia(event.id), listPlays(event.id)]);
+    return { event: publicEventView(event), media, plays };
   },
 );
 

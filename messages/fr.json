@@ -1023,6 +1023,32 @@
       "open": "Ouvrir",
       "wrongKey": "Clé incorrecte.",
       "tooMany": "Trop de tentatives. Réessayez plus tard."
+    },
+    "history": {
+      "importButton": "Importer l'historique YARG",
+      "dialogTitle": "Importer l'historique YARG",
+      "dialogDescription": "YARG enregistre chaque morceau terminé dans scores.db. Choisissez ce fichier : il est lu dans ce navigateur et seuls les morceaux joués pendant cet événement sont enregistrés.",
+      "whereTitle": "Où se trouve le fichier",
+      "windowsHint": "Sous Windows, appuyez sur Win + R, collez le chemin et appuyez sur Entrée pour l'ouvrir, ou copiez le fichier sur cet appareil.",
+      "closeYargHint": "Fermez YARG d'abord pour que les derniers morceaux soient dans le fichier.",
+      "chooseFile": "Choisir scores.db",
+      "reading": "Lecture…",
+      "chooseAnother": "Choisir un autre fichier",
+      "notScoresDb": "Ce n'est pas le scores.db de YARG.",
+      "readError": "Impossible de lire le fichier.",
+      "noneInWindow": "Aucun morceau de ce fichier n'a été joué entre {from} et {to}.",
+      "found": "{count} morceaux joués pendant l'événement",
+      "selectAll": "Tous",
+      "selectNone": "Aucun",
+      "save": "Enregistrer {count} morceaux",
+      "imported": "{added} morceaux enregistrés.",
+      "importedSkipped": "{added} morceaux enregistrés ({skipped} y étaient déjà).",
+      "importError": "Impossible d'enregistrer les morceaux.",
+      "sectionTitle": "Morceaux joués",
+      "speed": "vitesse {speed} %",
+      "bots": "Bots",
+      "charter": "Chart de {charter}",
+      "remove": "Retirer {title}"
     }
   }
 }

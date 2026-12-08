@@ -1023,6 +1023,32 @@
       "open": "打开",
       "wrongKey": "密钥错误。",
       "tooMany": "尝试次数过多，请稍后再试。"
+    },
+    "history": {
+      "importButton": "导入 YARG 历史",
+      "dialogTitle": "导入 YARG 历史",
+      "dialogDescription": "YARG 会把每首演奏完的歌曲保存在 scores.db 中。请选择该文件：它只在此浏览器中读取，只保存本次活动期间演奏的歌曲。",
+      "whereTitle": "文件位置",
+      "windowsHint": "在 Windows 上按 Win + R，粘贴路径并按回车打开，或把文件复制到此设备。",
+      "closeYargHint": "请先关闭 YARG，以便最新的歌曲写入文件。",
+      "chooseFile": "选择 scores.db",
+      "reading": "正在读取…",
+      "chooseAnother": "选择其他文件",
+      "notScoresDb": "这不是 YARG 的 scores.db。",
+      "readError": "无法读取该文件。",
+      "noneInWindow": "此文件中没有在 {from} 至 {to} 之间演奏的歌曲。",
+      "found": "活动期间演奏了 {count} 首歌曲",
+      "selectAll": "全选",
+      "selectNone": "全不选",
+      "save": "保存 {count} 首歌曲",
+      "imported": "已保存 {added} 首歌曲。",
+      "importedSkipped": "已保存 {added} 首歌曲（{skipped} 首已存在）。",
+      "importError": "无法保存歌曲。",
+      "sectionTitle": "演奏过的歌曲",
+      "speed": "速度 {speed}%",
+      "bots": "机器人",
+      "charter": "谱面作者：{charter}",
+      "remove": "移除 {title}"
     }
   }
 }

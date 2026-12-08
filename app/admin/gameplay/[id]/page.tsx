@@ -27,7 +27,9 @@ import { MediaGrid } from "@/components/gameplay/MediaGrid";
 import { MediaUploader } from "@/components/gameplay/MediaUploader";
 import { MediaViewer } from "@/components/gameplay/MediaViewer";
 import { SharePanel } from "@/components/gameplay/SharePanel";
-import type { AdminEventView, MediaView } from "@/components/gameplay/types";
+import { PlayList } from "@/components/gameplay/PlayList";
+import { YargHistoryImport } from "@/components/gameplay/YargHistoryImport";
+import type { AdminEventView, MediaView, PlayView } from "@/components/gameplay/types";
 
 function EventContent({ id }: { id: string }) {
   const { t } = useTranslations();
@@ -35,6 +37,7 @@ function EventContent({ id }: { id: string }) {
   const router = useRouter();
   const [event, setEvent] = useState<AdminEventView | null>(null);
   const [media, setMedia] = useState<MediaView[]>([]);
+  const [plays, setPlays] = useState<PlayView[]>([]);
   const [missing, setMissing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -50,6 +53,7 @@ function EventContent({ id }: { id: string }) {
       const data = await res.json();
       setEvent(data.event);
       setMedia(data.media);
+      setPlays(data.plays ?? []);
     } catch {
       toast.error(t("gameplay.loadError"));
     }
@@ -91,7 +95,8 @@ function EventContent({ id }: { id: string }) {
           </Link>
         </Button>
         <h1 className="flex-1 min-w-0 text-2xl font-bold break-words">{event.title}</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <YargHistoryImport event={event} onImported={setPlays} />
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
             <Pencil className="h-4 w-4" />
             {t("gameplay.edit")}
@@ -125,6 +130,8 @@ function EventContent({ id }: { id: string }) {
 
       <MediaGrid media={media} onOpen={setViewing} />
       <MediaViewer media={media} index={viewing} onIndexChange={setViewing} editable onChanged={load} />
+
+      <PlayList eventId={event.id} plays={plays} onChange={setPlays} />
 
       {hasRole("admin") && (
         <SharePanel

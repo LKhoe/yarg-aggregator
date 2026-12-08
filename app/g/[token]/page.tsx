@@ -11,9 +11,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EventDetails } from "@/components/gameplay/EventDetails";
 import { MediaGrid } from "@/components/gameplay/MediaGrid";
 import { MediaViewer } from "@/components/gameplay/MediaViewer";
-import type { EventView, MediaView } from "@/components/gameplay/types";
+import { PlayList } from "@/components/gameplay/PlayList";
+import type { EventView, MediaView, PlayView } from "@/components/gameplay/types";
 
-type State = { kind: "loading" } | { kind: "locked" } | { kind: "open"; event: EventView; media: MediaView[] };
+type State = { kind: "loading" } | { kind: "locked" } | { kind: "open"; event: EventView; media: MediaView[]; plays: PlayView[] };
 
 export default function SharedEventPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -28,7 +29,7 @@ export default function SharedEventPage({ params }: { params: Promise<{ token: s
     const res = await fetch(`/api/gameplay/share/${encodeURIComponent(token)}`).catch(() => null);
     if (res?.ok) {
       const data = await res.json();
-      setState({ kind: "open", event: data.event, media: data.media });
+      setState({ kind: "open", event: data.event, media: data.media, plays: data.plays ?? [] });
     } else {
       setState({ kind: "locked" });
     }
@@ -111,6 +112,7 @@ export default function SharedEventPage({ params }: { params: Promise<{ token: s
       <EventDetails event={state.event} />
       <MediaGrid media={state.media} onOpen={setViewing} />
       <MediaViewer media={state.media} index={viewing} onIndexChange={setViewing} />
+      <PlayList plays={state.plays} />
     </div>
   );
 }

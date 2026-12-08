@@ -56,6 +56,9 @@ Tests live beside the code as `*.test.ts` and need no database or Redis.
   proxy buffers ≤10 MB bodies, Cloudflare refuses >100 MB). Sharing = random link token + short key (scrypt
   hash, rate-limited per IP and per link) → signed cookie bound to token+key (`lib/services/gameplay-share.ts`).
   Files stream through `/api/gameplay/media/[id]/file` (Range support); the bucket is never public.
+  Songs played at an event come from YARG's `scores/scores.db` (SQLite), read **in the browser** with sql.js
+  (`lib/yarg-history.ts`, lazy-loaded via `lib/yarg-history-client.ts`); only the ticked plays are sent and saved
+  in `gameplay_event_play` (deduped by `source_key`, linked to the catalog by `songKey`).
 - `components/providers/` — Provider control panel (live run view, page map, history)
 - `types/index.ts` — central types (incl. `FetchRunSnapshot`, `FetchGap`)
 - `messages/*.json` — translations (7 locales)

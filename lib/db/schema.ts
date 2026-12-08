@@ -555,6 +555,50 @@ export const gameplayMediaSong = pgTable(
   ],
 );
 
+// Songs played at an event, imported from YARG's score history (scores.db, read in the browser).
+// Title/artist are kept as YARG wrote them; songId links to the catalog when songKey matches.
+export const gameplayEventPlay = pgTable(
+  "gameplay_event_play",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => randomUUID()),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => gameplayEvent.id, { onDelete: "cascade" }),
+    // When + which chart (lib/yarg-history.ts): importing the same file again adds nothing
+    sourceKey: text("source_key").notNull(),
+    playedAt: timestamp("played_at").notNull(),
+    title: text("title").notNull(),
+    artist: text("artist").notNull(),
+    charter: text("charter"),
+    songId: text("song_id").references(() => song.id, { onDelete: "set null" }),
+    bandScore: integer("band_score").notNull(),
+    bandStars: integer("band_stars").notNull(),
+    songSpeed: doublePrecision("song_speed").notNull(),
+    hasBots: boolean("has_bots").default(false).notNull(),
+    players: jsonb("players")
+      .$type<
+        {
+          name: string | null;
+          instrument: string;
+          difficulty: string;
+          score: number;
+          stars: number;
+          percent: number | null;
+          isFc: boolean;
+        }[]
+      >()
+      .default([])
+      .notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("gameplay_event_play_source_idx").on(table.eventId, table.sourceKey),
+    index("gameplay_event_play_event_idx").on(table.eventId, table.playedAt),
+  ],
+);
+
 // Relations
 export const userRelations = relations(user, ({ one, many }) => ({
   accounts: many(account),
@@ -723,4 +767,5 @@ export type NewAgentMessage = typeof agentMessage.$inferInsert;
 export type Role = (typeof roleEnum.enumValues)[number];
 export type GameplayEvent = typeof gameplayEvent.$inferSelect;
 export type GameplayMedia = typeof gameplayMedia.$inferSelect;
+export type GameplayEventPlay = typeof gameplayEventPlay.$inferSelect;
 export type GameplayMediaKind = (typeof gameplayMediaKindEnum.enumValues)[number];

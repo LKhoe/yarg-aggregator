@@ -1,14 +1,15 @@
 import { route, ApiError } from "@/lib/api/route";
 import { idParams } from "@/lib/api/schemas";
 import { eventBody } from "@/lib/api/gameplay-schemas";
-import { adminEventView, deleteEvent, getEvent, listMedia, updateEvent } from "@/lib/services/gameplay";
+import { adminEventView, deleteEvent, getEvent, listMedia, listPlays, updateEvent } from "@/lib/services/gameplay";
 
 export const GET = route(
   { label: "GET /api/gameplay/events/[id]", auth: { role: "moderator" }, params: idParams, failure: "Failed to load event" },
   async ({ params }) => {
     const event = await getEvent(params.id);
     if (!event) throw new ApiError(404, "Event not found");
-    return { event: adminEventView(event), media: await listMedia(event.id) };
+    const [media, plays] = await Promise.all([listMedia(event.id), listPlays(event.id)]);
+    return { event: adminEventView(event), media, plays };
   },
 );
 

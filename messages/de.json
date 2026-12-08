@@ -1023,6 +1023,32 @@
       "open": "Öffnen",
       "wrongKey": "Falscher Schlüssel.",
       "tooMany": "Zu viele Versuche. Versuche es später erneut."
+    },
+    "history": {
+      "importButton": "YARG-Verlauf importieren",
+      "dialogTitle": "YARG-Verlauf importieren",
+      "dialogDescription": "YARG speichert jeden beendeten Song in scores.db. Wähle diese Datei: Sie wird in diesem Browser gelesen, und nur die während dieses Events gespielten Songs werden gespeichert.",
+      "whereTitle": "Wo die Datei liegt",
+      "windowsHint": "Unter Windows Win + R drücken, den Pfad einfügen und Enter drücken, um ihn zu öffnen, oder die Datei auf dieses Gerät kopieren.",
+      "closeYargHint": "Schließe YARG vorher, damit die letzten Songs in der Datei stehen.",
+      "chooseFile": "scores.db auswählen",
+      "reading": "Wird gelesen…",
+      "chooseAnother": "Andere Datei wählen",
+      "notScoresDb": "Das ist nicht die scores.db von YARG.",
+      "readError": "Die Datei konnte nicht gelesen werden.",
+      "noneInWindow": "Kein Song in dieser Datei wurde zwischen {from} und {to} gespielt.",
+      "found": "{count} Songs während des Events gespielt",
+      "selectAll": "Alle",
+      "selectNone": "Keine",
+      "save": "{count} Songs speichern",
+      "imported": "{added} Songs gespeichert.",
+      "importedSkipped": "{added} Songs gespeichert ({skipped} waren schon da).",
+      "importError": "Die Songs konnten nicht gespeichert werden.",
+      "sectionTitle": "Gespielte Songs",
+      "speed": "{speed} % Tempo",
+      "bots": "Bots",
+      "charter": "Chart von {charter}",
+      "remove": "{title} entfernen"
     }
   }
 }

@@ -1,4 +1,4 @@
-export type { AdminEventView, EventView, MediaSongView, MediaView } from "@/lib/services/gameplay";
+export type { AdminEventView, EventView, MediaSongView, MediaView, PlayView } from "@/lib/services/gameplay";
 
 export interface EventListItem {
   id: string;

@@ -1023,6 +1023,32 @@
       "open": "Open",
       "wrongKey": "Wrong key.",
       "tooMany": "Too many attempts. Try again later."
+    },
+    "history": {
+      "importButton": "Import YARG history",
+      "dialogTitle": "Import YARG history",
+      "dialogDescription": "YARG saves every song you finish in scores.db. Pick that file: it is read in this browser and only the songs played during this event are saved.",
+      "whereTitle": "Where the file is",
+      "windowsHint": "On Windows, press Win + R, paste the path and press Enter to open it, or copy the file to this device.",
+      "closeYargHint": "Close YARG first so the last songs are in the file.",
+      "chooseFile": "Choose scores.db",
+      "reading": "Reading…",
+      "chooseAnother": "Choose another file",
+      "notScoresDb": "This isn't YARG's scores.db.",
+      "readError": "Could not read the file.",
+      "noneInWindow": "No song in this file was played between {from} and {to}.",
+      "found": "{count} songs played during the event",
+      "selectAll": "All",
+      "selectNone": "None",
+      "save": "Save {count} songs",
+      "imported": "{added} songs saved.",
+      "importedSkipped": "{added} songs saved ({skipped} were already there).",
+      "importError": "Could not save the songs.",
+      "sectionTitle": "Songs played",
+      "speed": "{speed}% speed",
+      "bots": "Bots",
+      "charter": "Chart by {charter}",
+      "remove": "Remove {title}"
     }
   }
 }
