@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { Copy, History, Loader2 } from "lucide-react";
 import { useTranslations } from "@/hooks/use-translations";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FileDropzone } from "@/components/ui/file-dropzone";
 import {
   Dialog,
   DialogContent,
@@ -38,7 +39,6 @@ type State =
  */
 export function YargHistoryImport({ event, onImported }: { event: EventView; onImported: (plays: PlayView[]) => void }) {
   const { t, locale } = useTranslations();
-  const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>({ kind: "pick" });
   const [error, setError] = useState<string | null>(null);
@@ -153,21 +153,14 @@ export function YargHistoryImport({ event, onImported }: { event: EventView; onI
                 </p>
               </div>
 
-              <input
-                ref={input}
-                type="file"
+              <FileDropzone
                 accept=".db,application/vnd.sqlite3,application/x-sqlite3"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void read(file);
-                }}
+                disabled={busy}
+                expected="scores.db"
+                onFiles={([file]) => void read(file)}
+                icon={state.kind === "reading" ? <Loader2 className="h-6 w-6 animate-spin" /> : undefined}
+                title={state.kind === "reading" ? t("gameplay.history.reading") : t("gameplay.history.chooseFile")}
               />
-              <Button className="w-full" disabled={busy} onClick={() => input.current?.click()}>
-                {state.kind === "reading" && <Loader2 className="h-4 w-4 animate-spin" />}
-                {state.kind === "reading" ? t("gameplay.history.reading") : t("gameplay.history.chooseFile")}
-              </Button>
               {error && (
                 <p className="text-sm text-destructive" role="alert">
                   {error}

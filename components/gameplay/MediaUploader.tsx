@@ -2,10 +2,11 @@
 
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Loader2, Upload, X, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, X, XCircle } from "lucide-react";
 import { useTranslations } from "@/hooks/use-translations";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { FileDropzone } from "@/components/ui/file-dropzone";
 import { formatBytes } from "@/lib/gameplay";
 import { UploadError, preparePhoto, prepareVideo, uploadPhoto, uploadVideo } from "@/lib/gameplay-client";
 
@@ -32,7 +33,6 @@ let nextJobId = 1;
  */
 export function MediaUploader({ eventId, onUploaded }: { eventId: string; onUploaded: () => void }) {
   const { t } = useTranslations();
-  const input = useRef<HTMLInputElement>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const queue = useRef<Job[]>([]);
   const running = useRef(false);
@@ -91,9 +91,7 @@ export function MediaUploader({ eventId, onUploaded }: { eventId: string; onUplo
     }
   };
 
-  const add = (files: FileList | null) => {
-    const accepted = Array.from(files ?? []).filter((f) => f.type.startsWith("video/") || f.type.startsWith("image/"));
-    if (accepted.length === 0) return;
+  const add = (accepted: File[]) => {
     const newJobs = accepted.map((file) => ({ id: nextJobId++, file, stage: "waiting" as Stage, progress: 0 }));
     queue.current.push(...newJobs);
     setJobs((all) => [...all, ...newJobs]);
@@ -121,35 +119,16 @@ export function MediaUploader({ eventId, onUploaded }: { eventId: string; onUplo
   };
 
   return (
-    <div
-      className="space-y-3 rounded-lg border border-dashed p-4"
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        add(e.dataTransfer.files);
-      }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-muted-foreground">
-          <p>{t("gameplay.upload.hint")}</p>
-          {active.length > 0 && <p className="font-medium text-foreground">{t("gameplay.upload.keepOpen")}</p>}
-        </div>
-        <Button onClick={() => input.current?.click()}>
-          <Upload className="h-4 w-4" />
-          {t("gameplay.upload.button")}
-        </Button>
-        <input
-          ref={input}
-          type="file"
-          accept="video/*,image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            add(e.target.files);
-            e.target.value = "";
-          }}
-        />
-      </div>
+    <div className="space-y-3">
+      <FileDropzone
+        accept="video/*,image/*"
+        multiple
+        onFiles={add}
+        expected={t("gameplay.upload.expected")}
+        title={t("gameplay.upload.button")}
+        description={t("gameplay.upload.hint")}
+      />
+      {active.length > 0 && <p className="text-sm font-medium">{t("gameplay.upload.keepOpen")}</p>}
 
       {jobs.length > 0 && (
         <ul className="space-y-2">
