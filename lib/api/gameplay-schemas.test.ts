@@ -3,17 +3,30 @@ import { eventBody, mediaPatchBody, shareBody, videoUploadBody } from "./gamepla
 import { MAX_VIDEO_BYTES } from "@/lib/gameplay";
 
 describe("eventBody", () => {
-  const base = { title: " Party ", startsAt: "2026-12-06T20:00:00.000Z" };
+  const base = { locationName: " Bar do Zé ", startsAt: "2026-12-06T20:00:00.000Z" };
 
-  it("accepts the form's body, with empty fields as null", () => {
-    const r = eventBody.parse({ ...base, description: "", endsAt: null, locationName: "", latitude: null, longitude: null });
-    expect(r).toMatchObject({ title: "Party", description: null, endsAt: null, locationName: null, latitude: null });
+  it("accepts the form's body, with empty optional fields as null", () => {
+    const r = eventBody.parse({ ...base, description: "", endsAt: null, latitude: null, longitude: null });
+    expect(r).toMatchObject({ locationName: "Bar do Zé", description: null, endsAt: null, latitude: null });
     expect(r.startsAt).toBeInstanceOf(Date);
   });
 
-  it("needs a title and a start", () => {
-    expect(eventBody.safeParse({ ...base, title: "  " }).success).toBe(false);
-    expect(eventBody.safeParse({ title: "x" }).success).toBe(false);
+  it("needs a place and a start", () => {
+    expect(eventBody.safeParse({ ...base, locationName: "  " }).success).toBe(false);
+    expect(eventBody.safeParse({ ...base, locationName: null }).success).toBe(false);
+    expect(eventBody.safeParse({ startsAt: base.startsAt }).success).toBe(false);
+    expect(eventBody.safeParse({ locationName: "x" }).success).toBe(false);
+    expect(eventBody.safeParse({ ...base, locationName: "x".repeat(201) }).success).toBe(false);
+  });
+
+  it("needs a place name even with a map pin", () => {
+    const pin = { latitude: -23.5, longitude: -46.6 };
+    expect(eventBody.safeParse({ ...base, ...pin, locationName: "" }).success).toBe(false);
+    expect(eventBody.safeParse({ ...base, ...pin }).success).toBe(true);
+  });
+
+  it("ignores a title sent by an old client", () => {
+    expect(eventBody.parse({ ...base, title: "Party" })).not.toHaveProperty("title");
   });
 
   it("rejects an end before the start", () => {

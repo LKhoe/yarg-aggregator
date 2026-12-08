@@ -12,11 +12,15 @@ const optionalText = (max: number) =>
 
 export const eventBody = z
   .object({
-    title: z.string({ error: "Title is required" }).trim().min(1, "Title is required").max(200, "Title is too long"),
     description: optionalText(4000),
     startsAt: z.coerce.date({ error: "Start date is required" }),
     endsAt: z.coerce.date().nullish().transform((v) => v ?? null),
-    locationName: optionalText(200),
+    // Required even with a map pin: the event's title is "<place> · <date>"
+    locationName: z
+      .string({ error: "Place is required" })
+      .trim()
+      .min(1, "Place is required")
+      .max(200, "Place is too long"),
     latitude: z.number().min(-90).max(90).nullish().transform((v) => v ?? null),
     longitude: z.number().min(-180).max(180).nullish().transform((v) => v ?? null),
   })

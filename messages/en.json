@@ -957,11 +957,11 @@
     "viewerDescription": "Video or photo of the event, with its songs.",
     "uploadFailed": "Upload of {name} failed.",
     "fields": {
-      "title": "Title",
       "startsAt": "Start",
       "endsAt": "End (optional)",
       "location": "Place",
       "locationPlaceholder": "e.g. João's house, São Paulo",
+      "locationHint": "Required, even with a map pin: the event is titled with the place and date.",
       "pinOnMap": "Map",
       "pinHint": "Click the map to place a pin (optional).",
       "pinSet": "Pin placed. Click elsewhere to move it.",

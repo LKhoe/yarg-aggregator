@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventDetails } from "@/components/gameplay/EventDetails";
+import { formatEventTitle } from "@/components/gameplay/format";
 import { MediaGrid } from "@/components/gameplay/MediaGrid";
 import { MediaViewer } from "@/components/gameplay/MediaViewer";
 import { PlayList } from "@/components/gameplay/PlayList";
@@ -18,7 +19,7 @@ type State = { kind: "loading" } | { kind: "locked" } | { kind: "open"; event: E
 
 export default function SharedEventPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
-  const { t } = useTranslations();
+  const { t, locale } = useTranslations();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [key, setKey] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +108,7 @@ export default function SharedEventPage({ params }: { params: Promise<{ token: s
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <Clapperboard className="h-8 w-8 text-primary shrink-0" />
-        <h1 className="text-2xl font-bold break-words">{state.event.title}</h1>
+        <h1 className="text-2xl font-bold break-words">{formatEventTitle(locale, state.event.locationName, state.event.startsAt)}</h1>
       </div>
       <EventDetails event={state.event} />
       <MediaGrid media={state.media} onOpen={setViewing} />

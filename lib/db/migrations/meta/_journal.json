@@ -127,6 +127,13 @@
       "when": 1796686381660,
       "tag": "0017_shiny_queen_noir",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796699171737,
+      "tag": "0018_gameplay_event_place_title",
+      "breakpoints": true
     }
   ]
 }

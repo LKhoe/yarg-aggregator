@@ -957,11 +957,11 @@
     "viewerDescription": "イベントの動画または写真と曲。",
     "uploadFailed": "{name} のアップロードに失敗しました。",
     "fields": {
-      "title": "タイトル",
       "startsAt": "開始",
       "endsAt": "終了（任意）",
       "location": "場所",
       "locationPlaceholder": "例：ジョアンの家、サンパウロ",
+      "locationHint": "地図にピンを置いた場合も必須です。イベント名は場所と日付になります。",
       "pinOnMap": "地図",
       "pinHint": "地図をクリックして場所に印を付けます（任意）。",
       "pinSet": "印を付けました。別の場所をクリックすると移動します。",

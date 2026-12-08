@@ -30,7 +30,6 @@ interface EventFormDialogProps {
 
 export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFormDialogProps) {
   const { t } = useTranslations();
-  const [title, setTitle] = useState(event?.title ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
   const [startsAt, setStartsAt] = useState(toLocalInput(event?.startsAt ?? new Date().toISOString()));
   const [endsAt, setEndsAt] = useState(toLocalInput(event?.endsAt ?? null));
@@ -49,7 +48,6 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
         method: event ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title,
           description,
           startsAt: fromLocalInput(startsAt),
           endsAt: fromLocalInput(endsAt),
@@ -82,11 +80,6 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             <DialogDescription>{t("gameplay.eventFormDescription")}</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2">
-            <Label htmlFor="gp-title">{t("gameplay.fields.title")}</Label>
-            <Input id="gp-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
-          </div>
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="gp-start">{t("gameplay.fields.startsAt")}</Label>
@@ -112,7 +105,9 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                 value={locationName}
                 onChange={(e) => setLocationName(e.target.value)}
                 placeholder={t("gameplay.fields.locationPlaceholder")}
+                required
                 maxLength={200}
+                aria-describedby="gp-location-hint"
               />
               <Button
                 type="button"
@@ -124,6 +119,9 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
                 <span className="hidden sm:inline">{t("gameplay.fields.pinOnMap")}</span>
               </Button>
             </div>
+            <p id="gp-location-hint" className="text-xs text-muted-foreground">
+              {t("gameplay.fields.locationHint")}
+            </p>
             {showMap && (
               <div className="space-y-2">
                 <LocationMapLazy value={pin} onChange={setPin} />
@@ -155,7 +153,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("gameplay.cancel")}
             </Button>
-            <Button type="submit" disabled={saving || !title.trim() || !startsAt}>
+            <Button type="submit" disabled={saving || !locationName.trim() || !startsAt}>
               {t("gameplay.save")}
             </Button>
           </DialogFooter>
