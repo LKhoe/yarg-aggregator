@@ -837,6 +837,12 @@
       "noConversations": "暂无对话"
     }
   },
+  "dropzone": {
+    "dragHint": "或拖放到此处",
+    "release": "松开以添加",
+    "rejected": "不支持：{names}。需要：{expected}。",
+    "onlyOne": "一次只能一个文件：将使用 {name}。"
+  },
   "a11y": {
     "goBack": "返回",
     "openConversations": "打开对话",
@@ -981,7 +987,8 @@
     },
     "upload": {
       "button": "添加视频或照片",
-      "hint": "视频会在上传前于此浏览器中压缩（720p）。将文件拖到此处或选择文件。",
+      "hint": "视频会在上传前于此浏览器中压缩（720p）。",
+      "expected": "视频或照片",
       "keepOpen": "上传完成前请保持此页面打开。",
       "waiting": "等待中",
       "preparing": "准备中",

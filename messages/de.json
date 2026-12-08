@@ -837,6 +837,12 @@
       "noConversations": "Noch keine Konversationen"
     }
   },
+  "dropzone": {
+    "dragHint": "oder hierher ziehen und ablegen",
+    "release": "Zum Hinzufügen loslassen",
+    "rejected": "Nicht akzeptiert: {names}. Erwartet: {expected}.",
+    "onlyOne": "Nur eine Datei auf einmal: {name} wird verwendet."
+  },
   "a11y": {
     "goBack": "Zurück",
     "openConversations": "Unterhaltungen öffnen",
@@ -981,7 +987,8 @@
     },
     "upload": {
       "button": "Videos oder Fotos hinzufügen",
-      "hint": "Videos werden vor dem Upload in diesem Browser komprimiert (720p). Dateien hierher ziehen oder auswählen.",
+      "hint": "Videos werden vor dem Upload in diesem Browser komprimiert (720p).",
+      "expected": "Videos oder Fotos",
       "keepOpen": "Lass diese Seite offen, bis die Uploads fertig sind.",
       "waiting": "Wartet",
       "preparing": "Wird vorbereitet",

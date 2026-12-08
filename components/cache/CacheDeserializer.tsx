@@ -26,12 +26,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Upload,
   Music,
   AlertCircle,
   CheckCircle,
   ChevronRight,
   Copy,
+  Loader2,
   Database,
   Plus,
   Trash2,
@@ -51,6 +51,7 @@ import { useTranslations } from "@/hooks/use-translations";
 import Image from "next/image";
 import { MoveCommands } from "./MoveCommands";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FileDropzone } from "@/components/ui/file-dropzone";
 
 interface SongDetail {
   title: string;
@@ -262,23 +263,14 @@ export default function CacheDeserializer() {
   const [newInstallationName, setNewInstallationName] = useState("");
   const [newInstallationPath, setNewInstallationPath] = useState("");
 
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setError(null);
-      setSongs([]);
-      setSkippedCount(0);
-      setImportStats(null);
-      // Automatically start deserialization after file selection
-      handleDeserialize(file);
-    }
+  const handleFile = (file: File) => {
+    setSelectedFile(file);
+    setError(null);
+    setSongs([]);
+    setSkippedCount(0);
+    setImportStats(null);
+    // Automatically start deserialization after file selection
+    handleDeserialize(file);
   };
 
   const handleDeserialize = async (file?: File) => {
@@ -491,25 +483,14 @@ export default function CacheDeserializer() {
 
         {/* File Input */}
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={handleImportClick}
-              disabled={isLoading || isSaving}
-              className="flex-1"
-            >
-              {isLoading ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  {t("cacheDeserializer.processing")}
-                </>
-              ) : (
-                <>
-                  <Upload className="h-4 w-4 mr-2" />
-                  {t("cacheDeserializer.deserialize")}
-                </>
-              )}
-            </Button>
-          </div>
+          <FileDropzone
+            accept=".bin,.cache"
+            disabled={isLoading || isSaving}
+            expected="songcache.bin"
+            onFiles={([file]) => handleFile(file)}
+            icon={isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : undefined}
+            title={isLoading ? t("cacheDeserializer.processing") : t("cacheDeserializer.deserialize")}
+          />
           {selectedFile && (
             <p className="text-sm text-muted-foreground">
               {t("cacheDeserializer.selectedWithSize", {
@@ -518,14 +499,6 @@ export default function CacheDeserializer() {
               })}
             </p>
           )}
-          <input
-            ref={fileInputRef}
-            id="cache-file"
-            type="file"
-            accept=".bin,.cache"
-            onChange={handleFileSelect}
-            className="hidden"
-          />
         </div>
 
         {/* Loading Progress */}
