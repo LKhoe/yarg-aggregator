@@ -3,18 +3,17 @@ import { eventBody, mediaPatchBody, shareBody, videoUploadBody } from "./gamepla
 import { MAX_VIDEO_BYTES } from "@/lib/gameplay";
 
 describe("eventBody", () => {
-  const base = { locationName: " Bar do Zé ", startsAt: "2026-12-06T20:00:00.000Z" };
+  const base = { locationName: " Bar do Zé ", date: "2026-12-06" };
 
   it("accepts the form's body, with empty optional fields as null", () => {
-    const r = eventBody.parse({ ...base, description: "", endsAt: null, latitude: null, longitude: null });
-    expect(r).toMatchObject({ locationName: "Bar do Zé", description: null, endsAt: null, latitude: null });
-    expect(r.startsAt).toBeInstanceOf(Date);
+    const r = eventBody.parse({ ...base, description: "", latitude: null, longitude: null });
+    expect(r).toMatchObject({ locationName: "Bar do Zé", date: "2026-12-06", description: null, latitude: null });
   });
 
-  it("needs a place and a start", () => {
+  it("needs a place and a date", () => {
     expect(eventBody.safeParse({ ...base, locationName: "  " }).success).toBe(false);
     expect(eventBody.safeParse({ ...base, locationName: null }).success).toBe(false);
-    expect(eventBody.safeParse({ startsAt: base.startsAt }).success).toBe(false);
+    expect(eventBody.safeParse({ date: base.date }).success).toBe(false);
     expect(eventBody.safeParse({ locationName: "x" }).success).toBe(false);
     expect(eventBody.safeParse({ ...base, locationName: "x".repeat(201) }).success).toBe(false);
   });
@@ -29,8 +28,11 @@ describe("eventBody", () => {
     expect(eventBody.parse({ ...base, title: "Party" })).not.toHaveProperty("title");
   });
 
-  it("rejects an end before the start", () => {
-    expect(eventBody.safeParse({ ...base, endsAt: "2026-12-06T19:00:00.000Z" }).success).toBe(false);
+  it("takes a calendar day only, and ignores a time sent by an old client", () => {
+    expect(eventBody.safeParse({ ...base, date: "2026-12-06T20:00:00.000Z" }).success).toBe(false);
+    expect(eventBody.safeParse({ ...base, date: "2026-02-30" }).success).toBe(false);
+    expect(eventBody.safeParse({ ...base, date: "" }).success).toBe(false);
+    expect(eventBody.parse({ ...base, startsAt: "x", endsAt: "y" })).not.toHaveProperty("endsAt");
   });
 
   it("needs both coordinates, within range", () => {

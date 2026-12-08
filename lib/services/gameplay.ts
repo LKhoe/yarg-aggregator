@@ -41,8 +41,8 @@ const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000;
 
 export interface EventInput {
   description: string | null;
-  startsAt: Date;
-  endsAt: Date | null;
+  /** "2026-12-10" */
+  date: string;
   locationName: string;
   latitude: number | null;
   longitude: number | null;
@@ -71,12 +71,12 @@ export interface MediaView {
   songs: MediaSongView[];
 }
 
-/** No title: shown as formatEventTitle(locale, locationName, startsAt) (components/gameplay/format.ts). */
+/** No title: shown as formatEventTitle(locale, locationName, date) (components/gameplay/format.ts). */
 export interface EventView {
   id: string;
   description: string | null;
-  startsAt: string;
-  endsAt: string | null;
+  /** Calendar day, "2026-12-10" */
+  date: string;
   locationName: string;
   latitude: number | null;
   longitude: number | null;
@@ -109,8 +109,7 @@ function eventView(e: GameplayEvent): EventView {
   return {
     id: e.id,
     description: e.description,
-    startsAt: e.startsAt.toISOString(),
-    endsAt: e.endsAt?.toISOString() ?? null,
+    date: e.date,
     locationName: e.locationName,
     latitude: e.latitude,
     longitude: e.longitude,
@@ -148,7 +147,7 @@ export async function listEvents() {
     .from(gameplayEvent)
     .leftJoin(gameplayMedia, and(eq(gameplayMedia.eventId, gameplayEvent.id), eq(gameplayMedia.status, "ready")))
     .groupBy(gameplayEvent.id)
-    .orderBy(desc(gameplayEvent.startsAt));
+    .orderBy(desc(gameplayEvent.date), desc(gameplayEvent.createdAt));
   return rows.map((r) => ({ ...adminEventView(r.event), mediaCount: Number(r.mediaCount), coverId: r.coverId }));
 }
 

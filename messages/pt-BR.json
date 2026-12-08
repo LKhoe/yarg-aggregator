@@ -964,8 +964,7 @@
     "viewerDescription": "Vídeo ou foto do evento, com as músicas.",
     "uploadFailed": "Falha ao enviar {name}.",
     "fields": {
-      "startsAt": "Início",
-      "endsAt": "Fim (opcional)",
+      "date": "Data",
       "location": "Local",
       "locationPlaceholder": "ex.: Casa do João, São Paulo",
       "locationHint": "Obrigatório, mesmo com o pino no mapa: o evento recebe o nome do local e a data como título.",

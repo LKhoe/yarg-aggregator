@@ -134,15 +134,14 @@ describe("readYargHistory", () => {
 });
 
 describe("eventPlayWindow", () => {
-  it("uses start and end with an hour of slack", () => {
-    const w = eventPlayWindow(new Date(2026, 11, 5, 19).toISOString(), new Date(2026, 11, 5, 23).toISOString());
-    expect(w.from).toEqual(new Date(2026, 11, 5, 18));
-    expect(w.to).toEqual(new Date(2026, 11, 6, 0));
+  it("is the event's local day, through 6:00 the next morning", () => {
+    const w = eventPlayWindow("2026-12-05");
+    expect(w.from).toEqual(new Date(2026, 11, 5, 0));
+    expect(w.to).toEqual(new Date(2026, 11, 6, 6));
   });
 
-  it("runs to the end of the day without an end", () => {
-    const w = eventPlayWindow(new Date(2026, 11, 5, 19).toISOString(), null);
-    expect(w.to).toEqual(new Date(2026, 11, 6, 0, 59, 59, 999));
+  it("crosses a month and a year", () => {
+    expect(eventPlayWindow("2026-12-31").to).toEqual(new Date(2027, 0, 1, 6));
   });
 });
 

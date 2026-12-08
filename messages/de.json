@@ -964,8 +964,7 @@
     "viewerDescription": "Video oder Foto des Events mit seinen Songs.",
     "uploadFailed": "Upload von {name} fehlgeschlagen.",
     "fields": {
-      "startsAt": "Beginn",
-      "endsAt": "Ende (optional)",
+      "date": "Datum",
       "location": "Ort",
       "locationPlaceholder": "z. B. Bei João, São Paulo",
       "locationHint": "Pflichtfeld, auch mit Kartenmarkierung: Das Event wird nach Ort und Datum benannt.",

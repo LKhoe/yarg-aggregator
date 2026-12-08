@@ -964,8 +964,7 @@
     "viewerDescription": "Vidéo ou photo de l'événement, avec ses morceaux.",
     "uploadFailed": "Échec de l'envoi de {name}.",
     "fields": {
-      "startsAt": "Début",
-      "endsAt": "Fin (facultatif)",
+      "date": "Date",
       "location": "Lieu",
       "locationPlaceholder": "ex. Chez João, São Paulo",
       "locationHint": "Obligatoire, même avec une épingle sur la carte : l'événement est intitulé avec le lieu et la date.",

@@ -134,6 +134,20 @@
       "when": 1796699171737,
       "tag": "0018_gameplay_event_place_title",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796728317243,
+      "tag": "0019_gameplay_event_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796728321209,
+      "tag": "0020_gameplay_event_drop_times",
+      "breakpoints": true
     }
   ]
 }

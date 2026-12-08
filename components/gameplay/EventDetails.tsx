@@ -3,7 +3,7 @@
 import { CalendarDays, ExternalLink, MapPin } from "lucide-react";
 import { useTranslations } from "@/hooks/use-translations";
 import { LocationMapLazy, mapLinks } from "./LocationMapLazy";
-import { formatEventWhen } from "./format";
+import { formatEventDate } from "./format";
 import type { EventView } from "./types";
 
 /** When/where block of an event, shared by the admin page and the shared link page. */
@@ -17,7 +17,7 @@ export function EventDetails({ event }: { event: EventView }) {
       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <CalendarDays className="h-4 w-4 shrink-0" />
-          {formatEventWhen(locale, event.startsAt, event.endsAt)}
+          {formatEventDate(locale, event.date)}
         </span>
         {(event.locationName || links) && (
           <span className="flex flex-wrap items-center gap-x-1.5">

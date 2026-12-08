@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LocationMapLazy } from "./LocationMapLazy";
-import { fromLocalInput, toLocalInput } from "./format";
+import { todayEventDate } from "@/lib/gameplay";
 import type { AdminEventView } from "./types";
 
 interface EventFormDialogProps {
@@ -31,8 +31,7 @@ interface EventFormDialogProps {
 export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFormDialogProps) {
   const { t } = useTranslations();
   const [description, setDescription] = useState(event?.description ?? "");
-  const [startsAt, setStartsAt] = useState(toLocalInput(event?.startsAt ?? new Date().toISOString()));
-  const [endsAt, setEndsAt] = useState(toLocalInput(event?.endsAt ?? null));
+  const [date, setDate] = useState(event?.date ?? todayEventDate());
   const [locationName, setLocationName] = useState(event?.locationName ?? "");
   const [pin, setPin] = useState(
     event?.latitude != null && event.longitude != null ? { latitude: event.latitude, longitude: event.longitude } : null,
@@ -49,8 +48,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           description,
-          startsAt: fromLocalInput(startsAt),
-          endsAt: fromLocalInput(endsAt),
+          date,
           locationName,
           latitude: pin?.latitude ?? null,
           longitude: pin?.longitude ?? null,
@@ -80,21 +78,9 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             <DialogDescription>{t("gameplay.eventFormDescription")}</DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="gp-start">{t("gameplay.fields.startsAt")}</Label>
-              <Input
-                id="gp-start"
-                type="datetime-local"
-                value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="gp-end">{t("gameplay.fields.endsAt")}</Label>
-              <Input id="gp-end" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
-            </div>
+          <div className="space-y-2 sm:max-w-xs">
+            <Label htmlFor="gp-date">{t("gameplay.fields.date")}</Label>
+            <Input id="gp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </div>
 
           <div className="space-y-2">
@@ -153,7 +139,7 @@ export function EventFormDialog({ open, onOpenChange, event, onSaved }: EventFor
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("gameplay.cancel")}
             </Button>
-            <Button type="submit" disabled={saving || !locationName.trim() || !startsAt}>
+            <Button type="submit" disabled={saving || !locationName.trim() || !date}>
               {t("gameplay.save")}
             </Button>
           </DialogFooter>

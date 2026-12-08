@@ -178,3 +178,22 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
+
+/**
+ * An event's day ("2026-12-10", as stored in `gameplay_event.date` and sent by <input type="date">)
+ * as local midnight, or null when it is not a real calendar day. Never `new Date("2026-12-10")`:
+ * that is UTC midnight, the previous evening in Brazil.
+ */
+export function parseEventDate(value: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const day = new Date(y, mo - 1, d);
+  return day.getFullYear() === y && day.getMonth() === mo - 1 && day.getDate() === d ? day : null;
+}
+
+/** Today in the browser's time zone, as "2026-12-10" (default day of a new event). */
+export function todayEventDate(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

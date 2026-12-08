@@ -108,7 +108,7 @@ export default function SharedEventPage({ params }: { params: Promise<{ token: s
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
         <Clapperboard className="h-8 w-8 text-primary shrink-0" />
-        <h1 className="text-2xl font-bold break-words">{formatEventTitle(locale, state.event.locationName, state.event.startsAt)}</h1>
+        <h1 className="text-2xl font-bold break-words">{formatEventTitle(locale, state.event.locationName, state.event.date)}</h1>
       </div>
       <EventDetails event={state.event} />
       <MediaGrid media={state.media} onOpen={setViewing} />

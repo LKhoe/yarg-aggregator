@@ -42,7 +42,7 @@ export function YargHistoryImport({ event, onImported }: { event: EventView; onI
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>({ kind: "pick" });
   const [error, setError] = useState<string | null>(null);
-  const window_ = eventPlayWindow(event.startsAt, event.endsAt);
+  const window_ = eventPlayWindow(event.date);
   const timeFmt = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" });
 
   const reset = (next: boolean) => {

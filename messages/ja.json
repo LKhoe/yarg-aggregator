@@ -964,8 +964,7 @@
     "viewerDescription": "イベントの動画または写真と曲。",
     "uploadFailed": "{name} のアップロードに失敗しました。",
     "fields": {
-      "startsAt": "開始",
-      "endsAt": "終了（任意）",
+      "date": "日付",
       "location": "場所",
       "locationPlaceholder": "例：ジョアンの家、サンパウロ",
       "locationHint": "地図にピンを置いた場合も必須です。イベント名は場所と日付になります。",

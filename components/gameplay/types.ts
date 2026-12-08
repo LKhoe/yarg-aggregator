@@ -2,8 +2,7 @@ export type { AdminEventView, EventView, MediaSongView, MediaView, PlayView } fr
 
 export interface EventListItem {
   id: string;
-  startsAt: string;
-  endsAt: string | null;
+  date: string;
   locationName: string;
   shareToken: string | null;
   mediaCount: number;
