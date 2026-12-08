@@ -2,7 +2,17 @@ import { randomUUID } from "node:crypto";
 import sharp, { type OutputInfo } from "sharp";
 import { and, asc, count, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { artist, gameplayEvent, gameplayMedia, gameplayMediaSong, song, type GameplayEvent } from "@/lib/db/schema";
+import {
+  artist,
+  gameplayEvent,
+  gameplayEventPlay,
+  gameplayMedia,
+  gameplayMediaSong,
+  song,
+  type GameplayEvent,
+} from "@/lib/db/schema";
+import { songKey } from "@/services/songs/normalize";
+import type { YargPlay } from "@/lib/yarg-history";
 import { ApiError } from "@/lib/api/route";
 import {
   MAX_VIDEO_BYTES,
@@ -71,6 +81,21 @@ export interface EventView {
   locationName: string | null;
   latitude: number | null;
   longitude: number | null;
+}
+
+export interface PlayView {
+  id: string;
+  playedAt: string;
+  title: string;
+  artist: string;
+  charter: string | null;
+  songId: string | null;
+  albumImageUrl: string | null;
+  bandScore: number;
+  bandStars: number;
+  songSpeed: number;
+  hasBots: boolean;
+  players: YargPlay["players"];
 }
 
 export interface AdminEventView extends EventView {
@@ -433,4 +458,69 @@ export async function deleteMedia(mediaId: string) {
   const media = await requireMedia(mediaId);
   await removeMediaObjects([media]);
   await db.delete(gameplayMedia).where(eq(gameplayMedia.id, mediaId));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plays (YARG history)
+
+export async function listPlays(eventId: string): Promise<PlayView[]> {
+  const rows = await db
+    .select({ play: gameplayEventPlay, albumImageUrl: song.albumImageUrl })
+    .from(gameplayEventPlay)
+    .leftJoin(song, eq(song.id, gameplayEventPlay.songId))
+    .where(eq(gameplayEventPlay.eventId, eventId))
+    .orderBy(asc(gameplayEventPlay.playedAt), asc(gameplayEventPlay.id));
+  return rows.map(({ play: p, albumImageUrl }) => ({
+    id: p.id,
+    playedAt: p.playedAt.toISOString(),
+    title: p.title,
+    artist: p.artist,
+    charter: p.charter,
+    songId: p.songId,
+    albumImageUrl,
+    bandScore: p.bandScore,
+    bandStars: p.bandStars,
+    songSpeed: p.songSpeed,
+    hasBots: p.hasBots,
+    players: p.players,
+  }));
+}
+
+/** Saves plays read from YARG's history; ones already saved (same sourceKey) are skipped. */
+export async function importPlays(eventId: string, plays: (Omit<YargPlay, "playedAt"> & { playedAt: Date })[]) {
+  if (!(await getEvent(eventId))) throw new ApiError(404, "Event not found");
+  // Link to the catalog by song identity (same key the fetch pipeline uses)
+  const keys = [...new Set(plays.map((p) => songKey(p.title, p.artist)))];
+  const found = await db.select({ id: song.id, key: song.key }).from(song).where(inArray(song.key, keys));
+  const idByKey = new Map(found.map((s) => [s.key, s.id]));
+
+  const inserted = await db
+    .insert(gameplayEventPlay)
+    .values(
+      plays.map((p) => ({
+        eventId,
+        sourceKey: p.sourceKey,
+        playedAt: p.playedAt,
+        title: p.title,
+        artist: p.artist,
+        charter: p.charter,
+        songId: idByKey.get(songKey(p.title, p.artist)) ?? null,
+        bandScore: p.bandScore,
+        bandStars: p.bandStars,
+        songSpeed: p.songSpeed,
+        hasBots: p.hasBots,
+        players: p.players,
+      })),
+    )
+    .onConflictDoNothing({ target: [gameplayEventPlay.eventId, gameplayEventPlay.sourceKey] })
+    .returning({ id: gameplayEventPlay.id });
+  return { added: inserted.length, skipped: plays.length - inserted.length };
+}
+
+export async function deletePlay(eventId: string, playId: string) {
+  const deleted = await db
+    .delete(gameplayEventPlay)
+    .where(and(eq(gameplayEventPlay.id, playId), eq(gameplayEventPlay.eventId, eventId)))
+    .returning({ id: gameplayEventPlay.id });
+  if (deleted.length === 0) throw new ApiError(404, "Play not found");
 }

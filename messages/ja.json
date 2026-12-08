@@ -1023,6 +1023,32 @@
       "open": "開く",
       "wrongKey": "キーが違います。",
       "tooMany": "試行回数が多すぎます。しばらくしてからお試しください。"
+    },
+    "history": {
+      "importButton": "YARGの履歴をインポート",
+      "dialogTitle": "YARGの履歴をインポート",
+      "dialogDescription": "YARGは演奏し終えた曲をscores.dbに保存します。そのファイルを選んでください。ファイルはこのブラウザ内で読み込まれ、このイベント中に演奏された曲だけが保存されます。",
+      "whereTitle": "ファイルの場所",
+      "windowsHint": "Windowsでは Win + R を押し、パスを貼り付けてEnterで開くか、ファイルをこの端末にコピーしてください。",
+      "closeYargHint": "最新の曲をファイルに含めるため、先にYARGを閉じてください。",
+      "chooseFile": "scores.dbを選択",
+      "reading": "読み込み中…",
+      "chooseAnother": "別のファイルを選択",
+      "notScoresDb": "これはYARGのscores.dbではありません。",
+      "readError": "ファイルを読み込めませんでした。",
+      "noneInWindow": "このファイルには {from} から {to} の間に演奏された曲がありません。",
+      "found": "イベント中に演奏された曲：{count}曲",
+      "selectAll": "すべて",
+      "selectNone": "なし",
+      "save": "{count}曲を保存",
+      "imported": "{added}曲を保存しました。",
+      "importedSkipped": "{added}曲を保存しました（{skipped}曲は保存済み）。",
+      "importError": "曲を保存できませんでした。",
+      "sectionTitle": "演奏した曲",
+      "speed": "速度 {speed}%",
+      "bots": "ボット",
+      "charter": "チャート：{charter}",
+      "remove": "{title}を削除"
     }
   }
 }

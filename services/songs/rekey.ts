@@ -161,6 +161,8 @@ const CHILDREN: { table: string; owner: string | null }[] = [
   { table: "installation_song", owner: "installation_id" },
   // A video may hold the same song twice (played at two moments): keep both rows.
   { table: "gameplay_media_song", owner: null },
+  // Each play is its own row (the same song played twice at an event)
+  { table: "gameplay_event_play", owner: null },
 ];
 
 export async function applyRekey(db: Queryable): Promise<RekeyReport> {

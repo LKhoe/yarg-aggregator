@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { MAX_SONGS_PER_MEDIA, MAX_VIDEO_BYTES, SHARE_KEY_MAX, SHARE_KEY_MIN } from "@/lib/gameplay";
+import { MAX_PLAYERS_PER_PLAY, YARG_DIFFICULTIES, YARG_INSTRUMENTS } from "@/lib/yarg-history";
+import { MAX_PLAYS_PER_IMPORT, MAX_SONGS_PER_MEDIA, MAX_VIDEO_BYTES, SHARE_KEY_MAX, SHARE_KEY_MIN } from "@/lib/gameplay";
 
 const optionalText = (max: number) =>
   z
@@ -54,3 +55,39 @@ export const shareBody = z.object({
 });
 
 export const unlockBody = z.object({ key: z.string().max(SHARE_KEY_MAX * 2).default("") });
+
+const yargInstrument = z.enum(["Unknown", ...Object.values(YARG_INSTRUMENTS)]);
+const yargDifficulty = z.enum([...YARG_DIFFICULTIES, "Unknown"]);
+
+/** Plays read from YARG's scores.db in the browser (lib/yarg-history.ts) */
+export const playsImportBody = z.object({
+  plays: z
+    .array(
+      z.object({
+        sourceKey: z.string().min(1).max(300),
+        playedAt: z.coerce.date(),
+        title: z.string().trim().min(1).max(300),
+        artist: z.string().trim().max(300),
+        charter: optionalText(300),
+        bandScore: z.number().int().min(0).max(2_147_483_647),
+        bandStars: z.number().int().min(0).max(6),
+        songSpeed: z.number().min(0.05).max(10),
+        hasBots: z.boolean(),
+        players: z
+          .array(
+            z.object({
+              name: optionalText(100),
+              instrument: yargInstrument,
+              difficulty: yargDifficulty,
+              score: z.number().int().min(0).max(2_147_483_647),
+              stars: z.number().int().min(0).max(6),
+              percent: z.number().min(0).max(100).nullable(),
+              isFc: z.boolean(),
+            }),
+          )
+          .max(MAX_PLAYERS_PER_PLAY),
+      }),
+    )
+    .min(1, "No plays to import")
+    .max(MAX_PLAYS_PER_IMPORT, `At most ${MAX_PLAYS_PER_IMPORT} plays at a time`),
+});

@@ -28,6 +28,8 @@ export const VIDEO_MIME_TYPES = ["video/mp4", "video/quicktime", "video/webm"] a
 export type VideoMimeType = (typeof VIDEO_MIME_TYPES)[number];
 
 export const MAX_SONGS_PER_MEDIA = 30;
+/** Plays sent in one import of YARG history (an event rarely has more) */
+export const MAX_PLAYS_PER_IMPORT = 500;
 export const SHARE_KEY_MIN = 4;
 export const SHARE_KEY_MAX = 64;
 

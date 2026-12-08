@@ -1023,6 +1023,32 @@
       "open": "Abrir",
       "wrongKey": "Clave incorrecta.",
       "tooMany": "Demasiados intentos. Inténtalo más tarde."
+    },
+    "history": {
+      "importButton": "Importar historial de YARG",
+      "dialogTitle": "Importar historial de YARG",
+      "dialogDescription": "YARG guarda cada canción que terminas en scores.db. Elige ese archivo: se lee en este navegador y solo se guardan las canciones tocadas durante este evento.",
+      "whereTitle": "Dónde está el archivo",
+      "windowsHint": "En Windows, pulsa Win + R, pega la ruta y pulsa Enter para abrirla, o copia el archivo a este dispositivo.",
+      "closeYargHint": "Cierra YARG antes para que las últimas canciones estén en el archivo.",
+      "chooseFile": "Elegir scores.db",
+      "reading": "Leyendo…",
+      "chooseAnother": "Elegir otro archivo",
+      "notScoresDb": "Este no es el scores.db de YARG.",
+      "readError": "No se pudo leer el archivo.",
+      "noneInWindow": "Ninguna canción de este archivo se tocó entre {from} y {to}.",
+      "found": "{count} canciones tocadas durante el evento",
+      "selectAll": "Todas",
+      "selectNone": "Ninguna",
+      "save": "Guardar {count} canciones",
+      "imported": "{added} canciones guardadas.",
+      "importedSkipped": "{added} canciones guardadas ({skipped} ya estaban).",
+      "importError": "No se pudieron guardar las canciones.",
+      "sectionTitle": "Canciones tocadas",
+      "speed": "velocidad {speed}%",
+      "bots": "Bots",
+      "charter": "Chart de {charter}",
+      "remove": "Quitar {title}"
     }
   }
 }
