@@ -19,6 +19,8 @@ interface Job {
   /** Bytes actually sent (after compression). */
   sentSize?: number;
   compressed?: boolean;
+  /** The browser couldn't decode the video (e.g. iPhone HEVC), so the original went up. */
+  cannotConvert?: boolean;
   error?: string;
 }
 
@@ -61,7 +63,13 @@ export function MediaUploader({ eventId, onUploaded }: { eventId: string; onUplo
           } else {
             update(job.id, { stage: "compressing", progress: 0 });
             const video = await prepareVideo(job.file, (p) => update(job.id, { progress: p }), controller.signal);
-            update(job.id, { stage: "uploading", progress: 0, sentSize: video.blob.size, compressed: video.compressed });
+            update(job.id, {
+              stage: "uploading",
+              progress: 0,
+              sentSize: video.blob.size,
+              compressed: video.compressed,
+              cannotConvert: video.fallback === "undecodable",
+            });
             await uploadVideo(eventId, video, null, (p) => update(job.id, { progress: p }), controller.signal);
           }
           update(job.id, { stage: "done", progress: 1 });
@@ -179,6 +187,7 @@ export function MediaUploader({ eventId, onUploaded }: { eventId: string; onUplo
                 )}
                 {j.error && <span className="truncate text-destructive">{j.error}</span>}
               </div>
+              {j.cannotConvert && <p className="mt-1 text-xs text-muted-foreground">{t("gameplay.cannotConvert")}</p>}
             </li>
           ))}
         </ul>

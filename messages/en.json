@@ -951,6 +951,7 @@
     "editMedia": "Edit caption and songs",
     "mediaCount": "{count} videos/photos",
     "notCompressed": "Original (not compressed)",
+    "cannotConvert": "This browser can't convert this video (e.g. iPhone HEVC/HDR), so the original is sent. For a smaller file, upload it from Safari or Chrome on a Mac or iPhone.",
     "openInMaps": "Open in maps",
     "previous": "Previous",
     "next": "Next",

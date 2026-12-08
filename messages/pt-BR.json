@@ -951,6 +951,7 @@
     "editMedia": "Editar legenda e músicas",
     "mediaCount": "{count} vídeos/fotos",
     "notCompressed": "Original (sem compressão)",
+    "cannotConvert": "Este navegador não consegue converter este vídeo (ex.: HEVC/HDR do iPhone), então o original é enviado. Para um arquivo menor, envie pelo Safari ou Chrome num Mac ou iPhone.",
     "openInMaps": "Abrir no mapa",
     "previous": "Anterior",
     "next": "Próximo",
