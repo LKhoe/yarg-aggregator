@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/schema";
 import { eq, and, desc, asc, sql, inArray } from "drizzle-orm";
 import type { ProviderMusic, SearchParams, PaginatedResponse } from "@/types";
+import { trigramMatch, trigramScore } from "./search-sql";
 
 export class MusicService {
   static async findById(id: string): Promise<ProviderMusic | null> {
@@ -133,42 +134,44 @@ export class MusicService {
       const { songQuery, artistQuery, isCombined } =
         this.parseSearchQuery(query);
 
-      // Candidate sets use the trigram operators (`%`, threshold = pg_trgm.similarity_threshold,
-      // default 0.3, the same cut-off the old `similarity() >= 0.3` used) so the GIN gin_trgm_ops
+      // Candidate sets use the trigram operators (see trigramMatch) so the GIN gin_trgm_ops
       // indexes on song.title, artist.name and album.name can be used. A function call such as
       // similarity(col, q) >= x can never use them. An OR across joined tables would also defeat
       // the indexes, so each table gets its own subquery and the song ids are combined.
       // Table names here are fixed strings; every user value is a bound parameter.
+      const sTitle = sql.raw("s.title");
+      const aName = sql.raw("a.name");
+      const alName = sql.raw("al.name");
       if (isCombined && songQuery && artistQuery) {
         conditions.push(sql`${song.id} IN (
           SELECT s.id FROM song s
-            WHERE s.title % ${songQuery}
-              AND s.artist_id IN (SELECT a.id FROM artist a WHERE a.name % ${artistQuery})
+            WHERE ${trigramMatch(sTitle, songQuery)}
+              AND s.artist_id IN (SELECT a.id FROM artist a WHERE ${trigramMatch(aName, artistQuery)})
           UNION
           SELECT s.id FROM song s
-            WHERE s.title % ${artistQuery}
-              AND s.artist_id IN (SELECT a.id FROM artist a WHERE a.name % ${songQuery})
+            WHERE ${trigramMatch(sTitle, artistQuery)}
+              AND s.artist_id IN (SELECT a.id FROM artist a WHERE ${trigramMatch(aName, songQuery)})
         )`);
 
         relevanceScore = sql`GREATEST(
-            (similarity(${song.title}, ${songQuery}) * 0.6) + (similarity(${artist.name}, ${artistQuery}) * 0.4),
-            (similarity(${song.title}, ${artistQuery}) * 0.6) + (similarity(${artist.name}, ${songQuery}) * 0.4)
+            (${trigramScore(song.title, songQuery)} * 0.6) + (${trigramScore(artist.name, artistQuery)} * 0.4),
+            (${trigramScore(song.title, artistQuery)} * 0.6) + (${trigramScore(artist.name, songQuery)} * 0.4)
           )`;
       } else {
         conditions.push(sql`${song.id} IN (
-          SELECT s.id FROM song s WHERE s.title % ${query}
+          SELECT s.id FROM song s WHERE ${trigramMatch(sTitle, query)}
           UNION
           SELECT s.id FROM song s
-            WHERE s.artist_id IN (SELECT a.id FROM artist a WHERE a.name % ${query})
+            WHERE s.artist_id IN (SELECT a.id FROM artist a WHERE ${trigramMatch(aName, query)})
           UNION
           SELECT s.id FROM song s
-            WHERE s.album_id IN (SELECT al.id FROM album al WHERE al.name % ${query})
+            WHERE s.album_id IN (SELECT al.id FROM album al WHERE ${trigramMatch(alName, query)})
         )`);
 
         relevanceScore = sql`GREATEST(
-            similarity(${song.title}, ${query}) * 1.0,
-            similarity(${artist.name}, ${query}) * 0.9,
-            similarity(${album.name}, ${query}) * 0.7
+            ${trigramScore(song.title, query)} * 1.0,
+            ${trigramScore(artist.name, query)} * 0.9,
+            ${trigramScore(album.name, query)} * 0.7
           )`;
       }
     }
