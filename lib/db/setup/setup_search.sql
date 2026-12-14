@@ -5,8 +5,9 @@ CREATE EXTENSION IF NOT EXISTS "fuzzystrmatch";
 
 -- 2. Fuzzy Search (pg_trgm)
 
--- Queried with the `%` operator (threshold: pg_trgm.similarity_threshold, default 0.3) in
--- MusicService.search(); similarity(col, q) >= x cannot use these indexes.
+-- Queried with the `%` and `<%` operators (pg_trgm.similarity_threshold, default 0.3, and
+-- pg_trgm.word_similarity_threshold, default 0.6) in MusicService.search(), see
+-- lib/services/search-sql.ts; similarity(col, q) >= x cannot use these indexes.
 -- (The old tsvector column, trigger and GIN index were dropped in migration 0009.)
 
 -- GIN Trigram Index on Song Title
