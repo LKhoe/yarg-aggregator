@@ -80,7 +80,12 @@ function ListsContent() {
   // Handle OAuth callback redirect with ?import=provider
   useEffect(() => {
     const provider = searchParams.get("import");
-    if (
+    if (provider === "failed") {
+      // The platform refused, or its account already belongs to another user here (linkSocial)
+      const taken = searchParams.get("error") === "account_already_linked_to_different_user";
+      toast.error(t(taken ? "import.accountTaken" : "import.connectFailed"));
+      window.history.replaceState({}, "", "/lists");
+    } else if (
       provider === "spotify" ||
       provider === "google" ||
       provider === "lastfm"
@@ -91,7 +96,7 @@ function ListsContent() {
       // Clean up URL
       window.history.replaceState({}, "", "/lists");
     }
-  }, [searchParams]);
+  }, [searchParams, t]);
 
   const fetchLists = useCallback(async () => {
     try {

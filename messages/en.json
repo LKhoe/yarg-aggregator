@@ -705,6 +705,8 @@
     "urlNotConfigured": "URL import is not configured on this server.",
     "spotifyOwnedPlaylist": "Spotify-made playlists (mixes, radios, \"This Is\", editorial) can't be imported: Spotify doesn't let apps read them.",
     "spotifyOwnedPlaylistHint": "Workaround: in the Spotify app, open the playlist, select all tracks (Ctrl/Cmd+A), right-click → Add to playlist → New playlist, then import that new playlist.",
+    "connectFailed": "Couldn't connect the account. Please try again.",
+    "accountTaken": "This account is already connected to another user here.",
     "spotifyConnectRequired": "Spotify only shares playlist tracks with your own account. Connect Spotify to import this link.",
     "spotifyPlaylistUnavailable": "Spotify didn't share this playlist. Only playlists you own or collaborate on can be imported."
   },

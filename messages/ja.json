@@ -705,6 +705,8 @@
     "urlNotConfigured": "このサーバーではURLインポートが設定されていません。",
     "spotifyOwnedPlaylist": "Spotifyが作成したプレイリスト（ミックス、ラジオ、「This Is」、エディトリアル）はインポートできません。Spotifyがアプリからの読み取りを許可していません。",
     "spotifyOwnedPlaylistHint": "回避策：Spotifyアプリでプレイリストを開き、すべての曲を選択（Ctrl/Cmd+A）、右クリック →「プレイリストに追加」→「新しいプレイリスト」を選び、その新しいプレイリストをインポートしてください。",
+    "connectFailed": "アカウントを接続できませんでした。もう一度お試しください。",
+    "accountTaken": "このアカウントはすでに別のユーザーに接続されています。",
     "spotifyConnectRequired": "Spotifyはプレイリストの曲をあなた自身のアカウントにのみ公開します。このリンクをインポートするにはSpotifyを接続してください。",
     "spotifyPlaylistUnavailable": "Spotifyがこのプレイリストを公開しませんでした。インポートできるのは、自分が所有または共同編集しているプレイリストのみです。"
   },

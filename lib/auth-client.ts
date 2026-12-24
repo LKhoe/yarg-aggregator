@@ -8,4 +8,4 @@ export const authClient = createAuthClient({
   plugins: [lastfmClientPlugin()],
 });
 
-export const { signIn, signOut, useSession, getSession } = authClient;
+export const { signIn, signOut, linkSocial, useSession, getSession } = authClient;

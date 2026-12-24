@@ -705,6 +705,8 @@
     "urlNotConfigured": "Importação por URL não está configurada neste servidor.",
     "spotifyOwnedPlaylist": "Playlists criadas pelo Spotify (mixes, rádios, \"This Is\", editoriais) não podem ser importadas: o Spotify não deixa apps lerem essas playlists.",
     "spotifyOwnedPlaylistHint": "Alternativa: no app do Spotify, abra a playlist, selecione todas as faixas (Ctrl/Cmd+A), clique com o botão direito → Adicionar à playlist → Nova playlist e importe essa nova playlist.",
+    "connectFailed": "Não foi possível conectar a conta. Tente de novo.",
+    "accountTaken": "Esta conta já está conectada a outro usuário daqui.",
     "spotifyConnectRequired": "O Spotify só compartilha as faixas de playlists com a sua própria conta. Conecte o Spotify para importar este link.",
     "spotifyPlaylistUnavailable": "O Spotify não liberou esta playlist. Só é possível importar playlists que são suas ou em que você colabora."
   },

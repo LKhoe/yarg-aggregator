@@ -18,7 +18,7 @@ interface MusicKitInstance {
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "@/hooks/use-translations";
-import { signIn } from "@/lib/auth-client";
+import { linkSocial } from "@/lib/auth-client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -294,6 +294,17 @@ export function PlaylistImportDialog({
     }
   }, [step, fetchUserLists]);
 
+  // Attaches the platform to the signed-in user. Not signIn.social: that would sign in as whoever
+  // owns the platform account, which is another user when the e-mails differ.
+  const connectAccount = async (provider: "google" | "spotify") => {
+    const { error } = await linkSocial({
+      provider,
+      callbackURL: `/lists?import=${provider}`,
+      errorCallbackURL: "/lists?import=failed",
+    });
+    if (error) toast.error(t("import.connectFailed"));
+  };
+
   const handleProviderSelect = (provider: string) => {
     const acc = accounts.find((a) => a.provider === provider);
     if (!acc) return;
@@ -316,10 +327,7 @@ export function PlaylistImportDialog({
         return;
       }
       // Need to connect or re-authorize via standard OAuth
-      signIn.social({
-        provider: provider as "google" | "spotify" | "apple",
-        callbackURL: `/lists?import=${provider}`,
-      });
+      void connectAccount(provider as "google" | "spotify");
       return;
     }
 
@@ -431,8 +439,7 @@ export function PlaylistImportDialog({
             duration: 15_000,
             action: {
               label: t("import.connect"),
-              onClick: () =>
-                signIn.social({ provider: "spotify", callbackURL: "/lists?import=spotify" }),
+              onClick: () => void connectAccount("spotify"),
             },
           });
         } else if (data.error === "spotify_playlist_unavailable") {
