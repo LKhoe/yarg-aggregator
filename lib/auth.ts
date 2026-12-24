@@ -5,6 +5,7 @@ import { userProfile, songList } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { createSign, randomUUID } from "crypto";
 import { lastfmPlugin } from "@ley0x/better-auth-lastfm";
+import { accountLinking, mapSpotifyProfile } from "@/lib/auth-linking";
 
 /**
  * Generate an Apple client secret JWT signed with the ES256 private key.
@@ -61,6 +62,7 @@ export const auth = betterAuth({
       clientId: process.env.SPOTIFY_CLIENT_ID!,
       clientSecret: process.env.SPOTIFY_CLIENT_SECRET!,
       scope: ["playlist-read-private", "playlist-read-collaborative", "user-library-read"],
+      mapProfileToUser: mapSpotifyProfile,
     },
     ...(process.env.APPLE_CLIENT_ID
       ? {
@@ -98,15 +100,7 @@ export const auth = betterAuth({
   },
 
   account: {
-    accountLinking: {
-      enabled: true,
-      trustedProviders: ["google", "spotify", "apple"],
-      // Users who signed up with a password before it was removed have emailVerified=false (no
-      // verification mail was ever sent). Without this, Better Auth refuses to attach the
-      // Google/Spotify/Apple sign-in to that existing user ("account not linked"). Safe now that
-      // password sign-in/sign-up is off: an unverified row can no longer be used by whoever created it.
-      requireLocalEmailVerified: false,
-    },
+    accountLinking,
   },
 
   plugins: [

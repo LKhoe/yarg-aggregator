@@ -705,6 +705,8 @@
     "urlNotConfigured": "此服务器未配置URL导入功能。",
     "spotifyOwnedPlaylist": "Spotify 制作的播放列表（合辑、电台、“This Is”、编辑精选）无法导入：Spotify 不允许应用读取它们。",
     "spotifyOwnedPlaylistHint": "解决办法：在 Spotify 应用中打开该播放列表，全选歌曲（Ctrl/Cmd+A），右键 → 添加到播放列表 → 新建播放列表，然后导入这个新播放列表。",
+    "connectFailed": "无法连接账号，请重试。",
+    "accountTaken": "该账号已与本站的其他用户关联。",
     "spotifyConnectRequired": "Spotify 只向你自己的账号提供播放列表中的歌曲。请连接 Spotify 以导入此链接。",
     "spotifyPlaylistUnavailable": "Spotify 未提供此播放列表。只能导入你拥有或参与协作的播放列表。"
   },
